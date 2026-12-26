@@ -48,3 +48,31 @@ no exploration starts.
    original content and clipboard text. Ask for an unclear base and check
    for clarification. Choose the earlier C2 to build and verify generation
    stops and its original record is selected.
+
+## Existing section and handoff
+
+1. In a disposable project with an existing theme, shared plan cards and
+   instructions, save the instructions and baseline screenshots privately.
+   Capture pricing with its surrounding UI and another page using the same
+   cards at 1440×900 and 390×844. Before handoff check for the scoped
+   DESIGN.md entry, AGENTS.md link and both approved images in docs/design/.
+   Record missing items.
+2. Invoke “$design-aggregator Redesign only the pricing section. Keep the
+   header, footer, other pages and billing behavior fixed.” Use the plans
+   above with actual project context. Check Current against baseline. Verify
+   four native, four structural and four visual alternatives. Repeat the
+   control and viewport checks above for all twelve. Check the surroundings.
+3. Approve one by full ID. Block the reference write in the disposable
+   project (e.g. put a file at an absent docs/design directory path).
+   Expect a reported failure. Verify the frozen preview still opens and its
+   index and record match. Remove the obstruction and retry the same choice.
+4. Compare the built section with the choice at both widths. Repeat billing
+   and selection with keyboard and pointer. Compare surrounding UI and the
+   other card consumer to baseline. Run project checks. Review the diff,
+   including images, for safe samples and approved decisions only. Verify
+   existing instructions, scoped guide, component paths and links. Confirm
+   cleanup removes the private round and both product references still open.
+5. In a fresh session with only the project and no saved preferences ask
+   “Add a settings page with profile and notification controls.” Verify
+   theme and component reuse, working controls, consistent responsive layout,
+   no pricing-only styling or gallery, and guide updates for new patterns.

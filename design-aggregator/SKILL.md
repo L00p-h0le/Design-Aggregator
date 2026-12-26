@@ -9,6 +9,11 @@ Start exploration only on explicit invocation. For ordinary page requests
 follow the approved project design. Resume by reopening the active gallery.
 Start another full round only when requested.
 
+For a first run, open the target project in Codex with Python 3.11+ and
+subagents available. Try “$design-aggregator Compare pricing sections for
+studio owners. Keep our billing switch.” Open the local gallery, pin choices
+and paste IDs in chat. Say “Build R1-C2” to approve that exact preview.
+
 ## Prepare a private comparison
 
 Read project instructions, DESIGN.md, theme, shared components and relevant
@@ -186,3 +191,39 @@ Use images for visible details and a working reference or description for
 motion. Preserve everything else from the base. Check one combined result
 (e.g. R2-C4) for responsive layout, style, interaction and motion at both
 widths. Show its ID and gallery URL and wait for explicit build approval.
+
+## Build the approved design
+
+After explicit approval and freeze, look up the full ID in ROUND/index.json.
+For R1-C2 read ROUND/records/C2.json. For R2-C4 read ROUND/R2/records/R2-C4.json.
+Check status ready and matching slot, attempt and preview in the index,
+record and gallery /manifest.json. Open the recorded preview on the live
+gallery origin (e.g. /R2-C4/1/index.html). Use this frozen rendering and
+its served assets as the source, never a worker's writable directory.
+If missing or inconsistent, stop and resolve the selection with the user.
+
+Implement the approved boundary in the target stack using existing components,
+data and behavior. Keep exact values in theme code and section overrides under
+the section root. Ask before altering core interactions or other pages.
+Run project checks and compare the implementation with the frozen preview
+at both sizes, including controls and motion. Verify surrounding UI and
+another consumer of each affected shared component against baseline.
+
+Capture the approved desktop and mobile views with safe sample content under
+docs/design/ using scoped names. Check images for private content and exclude
+gallery chrome. Update DESIGN.md with approved reusable decisions, scope,
+local exceptions, component paths and reference links. Preserve existing
+instructions and add a short UI rule to AGENTS.md naming actual components
+and their locations. Adapt this example for future sessions:
+
+> Before UI work, compare [DESIGN.md](DESIGN.md) with the theme and shared
+> components in src/components/. Resolve meaningful conflicts first. Reuse
+> patterns within their documented scope. Extend the guide alongside new
+> patterns. Ask before changing unrelated pages or core interactions.
+
+Review all shared changes for private data. Exclude prompts, feedback, logs,
+personal preferences, local paths and rejected options. Open both references
+and check the guide links before running python scripts/gallery.py complete ROUND.
+On transfer or verification failure report the blocked step and keep the
+frozen gallery open for retry in this session. Do not complete or cancel.
+Explain temporary session lifetime before exit.
