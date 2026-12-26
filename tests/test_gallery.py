@@ -79,6 +79,10 @@ class GalleryTests(unittest.TestCase):
         (folder / "assets/icon.png").write_bytes(b"icon")
         self.assertFalse(gallery.publish(self.round, "A1", 1))
         (folder / "assets/large.png").write_bytes(b"large")
+        for attribute in ("srcset", "imagesrcset"):
+            (folder / "index.html").write_text(f'<img {attribute}="assets/icon.png,thumb.png 1x">')
+            self.assertFalse(gallery.publish(self.round, "A1", 1))
+        (folder / "index.html").write_text('<img srcset="assets/icon.png, assets/large.png 2x">')
         self.assertTrue(gallery.publish(self.round, "A1", 1))
 
     def test_private_paths(self):

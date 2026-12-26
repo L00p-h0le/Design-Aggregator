@@ -45,8 +45,13 @@ class References(HTMLParser):
             if key in ("src", "poster") or (tag == "link" and key == "href"):
                 self.urls.append(value)
             if key in ("srcset", "imagesrcset"):
-                # Data URLs contain a comma between their header and payload.
-                self.urls.extend(re.findall(r"(?:^|,)\s*(data:[^,\s]*,[^,\s]*|[^,\s]+)[^,]*", value))
+                # Only trailing commas delimit candidates inside a URL token.
+                while value := value.lstrip(", \t\n\f\r"):
+                    url = re.match(r"[^ \t\n\f\r]+", value)[0]
+                    self.urls.append(url.rstrip(","))
+                    value = value[len(url):]
+                    if not url.endswith(","):
+                        value = value.partition(",")[2]
 
 
 def snapshot(folder):
