@@ -95,6 +95,14 @@ def associate(folder: Path, project: Path) -> None:
     (folder / ".project").write_text(key(project), encoding="utf-8")
 
 
+def contains_trait(value, affected):
+    if isinstance(value, dict):
+        return any(contains_trait(item, affected) for pair in value.items() for item in pair)
+    if isinstance(value, list):
+        return any(contains_trait(item, affected) for item in value)
+    return isinstance(value, str) and any(word in value for word in affected)
+
+
 def forget(project: Path, trait: str) -> None:
     path = home() / "history.json"
     data = read(path)
@@ -132,10 +140,10 @@ def forget(project: Path, trait: str) -> None:
                     continue
                 prompt = file.read_text(encoding="utf-8-sig")
                 try:
-                    prompt = json.dumps(json.loads(prompt), ensure_ascii=False)
+                    prompt = json.loads(prompt)
                 except json.JSONDecodeError:
                     pass  # Plain-text legacy prompts.
-                if (local and trait == "*") or any(word in prompt for word in affected):
+                if (local and trait == "*") or contains_trait(prompt, affected):
                     file.unlink()
 
 

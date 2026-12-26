@@ -53,9 +53,9 @@ class Preferences(unittest.TestCase):
     def test_escaped_cache(self):
         folder = prefs.start()
         prefs.associate(folder, self.project)
-        trait = "caf\u00e9"
+        trait = 'caf\u00e9\n12" headings\\bold'
         prompt = folder / "snapshot.json"
-        prompt.write_text(json.dumps({"palette": trait}))
+        prompt.write_text(json.dumps({"feedback": [{"type": trait}]}))
         prefs.forget(self.project, trait)
         self.assertFalse(prompt.exists())
 
