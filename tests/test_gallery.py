@@ -55,11 +55,32 @@ class GalleryTests(unittest.TestCase):
         self.assertEqual(sum(item["status"] == "pending" for item in slots.values()), 10)
         with urlopen(self.url + slots["A1"]["preview"]) as response:
             policy = response.headers["Content-Security-Policy"]
-            self.assertIn("sandbox;", policy)
-            self.assertIn("script-src 'none'", policy)
-            self.assertIn(b"icon.png", response.read())
+            self.assertIn("sandbox allow-scripts;", policy)
+            document = response.read()
+            nonce = document.split(b'nonce="')[1].split(b'"')[0].decode()
+            self.assertIn(f"script-src 'nonce-{nonce}';", policy)
+            self.assertIn(b"icon.png", document)
+        with urlopen(self.url + slots["A1"]["preview"]) as response:
+            self.assertNotIn(nonce, response.headers["Content-Security-Policy"])
         with urlopen(self.url + "/A1/1/assets/icon.png") as response:
             self.assertEqual(response.read(), b"icon")
+
+    def test_current_page(self):
+        folder = self.fixture("current")
+        (folder / "assets/icon.png").write_bytes(b"icon")
+        with gallery.make_server(self.round) as server:
+            thread = threading.Thread(target=server.serve_forever)
+            thread.start()
+            try:
+                with urlopen(f"http://127.0.0.1:{server.server_port}/manifest.json") as response:
+                    entries = json.load(response)
+                self.assertEqual(len(entries), 13)
+                self.assertEqual(entries[-1]["slot"], "current")
+            finally:
+                server.shutdown()
+                thread.join()
+        record = json.loads((self.round / "records/current.json").read_text())
+        self.assertEqual(record["preview"], "/current/1/index.html")
 
     def test_preview_navigation(self):
         folder = self.fixture("A1")

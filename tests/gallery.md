@@ -1,0 +1,12 @@
+# Gallery acceptance
+
+Prepare a private round with A1 and C1 using native yearly billing checkboxes, visible CSS entry animations, local thumbnails and unequal document heights (e.g. 2000 and 4000 px). Optionally prepare current/1 with the same files before starting the server. Keep B1 unpublished.
+
+Repeat in fresh rounds at 1440 and 390 CSS pixels.
+
+1. Verify 2/12 ready, fixed slot order and thumbnail-only grid. Tab to Pin A1 and Pin C1, press Space on each, open Compare. Check visible focus.
+2. Select yearly in A1. Enable linked scrolling and scroll halfway. Check C1 reaches halfway too, switching between designs at narrow width. Focus the link control. Publish B1. After polling, check focus, scroll and yearly state survive and count reaches 3/12.
+3. Replay motion, check both animations restart. Switch to mobile width, then back. Escape to the grid and open one design full size. Compare Current beside a redesign if supplied.
+4. Refresh. Check A1 and C1 stay pinned. Copy shortlist, paste and verify both round-qualified IDs. Deny clipboard access and repeat using selected text. Pin B1 and verify three-way comparison.
+
+Coordinator verified live comparison in Chrome at desktop and mobile widths.

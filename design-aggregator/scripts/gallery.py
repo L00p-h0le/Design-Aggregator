@@ -101,6 +101,11 @@ def make_server(round_dir):
                              skill=SKILLS[slot[0]], challenge=int(slot[1]),
                              status="pending", thumbnail=None, preview=None)
 
+    if (round_dir / "current/1").is_dir():
+        entries["current"] = dict(round=round_dir.name, slot="current", attempt=1,
+                                  skill="Current page", challenge=None,
+                                  status="pending", thumbnail=None, preview=None)
+
     token = secrets.token_urlsafe()
     lock = threading.Lock()
 
@@ -123,6 +128,9 @@ def make_server(round_dir):
             assets.update({prefix + name: data for name, data in files.items()})
             entries[slot] = ready
         return True
+
+    if "current" in entries and not commit("current", 1):
+        raise ValueError("Invalid current page reference")
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):
@@ -154,7 +162,10 @@ def make_server(round_dir):
             path = unquote(urlsplit(self.path).path)
             if path == "/":
                 return self.reply((WEB / "index.html").read_bytes(), "text/html; charset=utf-8",
-                                  "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-ancestors 'none'")
+                                  "default-src 'self'; script-src 'self'; style-src 'self'; base-uri 'none'; frame-ancestors 'none'")
+            if path in ("/gallery.css", "/gallery.js"):
+                mime = "text/css" if path.endswith(".css") else "text/javascript"
+                return self.reply((WEB / path[1:]).read_bytes(), mime)
             with lock:
                 if path == "/manifest.json":
                     data = json.dumps(list(entries.values())).encode()
@@ -163,8 +174,18 @@ def make_server(round_dir):
             if data is None:
                 return self.send_error(404)
             mime = mimetypes.guess_type(path)[0] or "application/octet-stream"
-            policy = ("default-src 'none'; sandbox; frame-ancestors 'self'; "
-                      f"script-src 'none'; style-src {origin} 'unsafe-inline'; "
+            scripts = "'none'"
+            if path.endswith("/index.html"):
+                nonce = secrets.token_urlsafe()
+                scripts = f"'nonce-{nonce}'"
+                bridge = (WEB / "bridge.js").read_bytes()
+                # Run before any preview markup, including malformed or unclosed tags.
+                data = re.sub(br"^\s*<!doctype html\s*>", b"", data, flags=re.I)
+                data = (f'<!doctype html><script nonce="{nonce}">'.encode() +
+                        bridge + b"</script>" + data)
+                mime = "text/html; charset=utf-8"
+            policy = ("default-src 'none'; sandbox allow-scripts; frame-ancestors 'self'; "
+                      f"script-src {scripts}; style-src {origin} 'unsafe-inline'; "
                       f"img-src {origin} data:; font-src {origin} data:; base-uri 'none'; form-action 'none'")
             self.reply(data, mime, policy)
 

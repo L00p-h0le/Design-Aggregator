@@ -3,47 +3,36 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Design gallery</title>
-<style>
-body { margin: 3vw; background: #f4f3ef; color: #25251f; font: 1rem system-ui }
-main { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem }
-h2 { font-size: 1rem }
-iframe { border: 0; width: 100%; height: 24rem; background: white }
-@media (max-width: 760px) { main { grid-template-columns: 1fr } }
-</style>
-<h1>Design gallery</h1>
+<link rel="stylesheet" href="/gallery.css">
+<script src="/gallery.js" defer></script>
+<header>
+  <div>
+    <h1>Design gallery</h1>
+    <span id="progress" role="status"></span>
+    <span id="connection" role="alert"></span>
+  </div>
+  <nav aria-label="Shortlist">
+    <button id="compare" disabled>Compare</button>
+    <button id="copy" disabled>Copy shortlist</button>
+    <span id="feedback" role="status"></span>
+    <input id="shortlist" aria-label="Shortlist to copy" readonly hidden>
+  </nav>
+</header>
 <main></main>
-<script>
-const grid = document.querySelector('main')
-async function poll() {
-  try {
-    const response = await fetch('/manifest.json', {cache: 'no-store'})
-    for (const item of await response.json()) {
-      let card = document.getElementById(item.slot)
-      if (!card) {
-        card = document.createElement('section')
-        card.id = item.slot
-        const title = document.createElement('h2')
-        title.textContent = item.slot + ' · ' + item.skill
-        card.append(title)
-        grid.append(card)
-      }
-      if (card.dataset.status === item.status) continue
-      card.dataset.status = item.status
-      card.replaceChildren(card.firstChild)
-      if (item.status === 'ready') {
-        const frame = document.createElement('iframe')
-        frame.title = item.slot
-        frame.setAttribute('sandbox', '')
-        frame.src = item.preview
-        card.append(frame)
-      } else {
-        card.append(item.status)
-      }
-    }
-  } finally {
-    setTimeout(poll, 2000)
-  }
-}
-poll()
-</script>
+<template>
+  <section>
+    <button class="open"><strong></strong><span></span></button>
+    <footer><div><h2></h2><small></small></div><button class="pin">Pin</button></footer>
+  </section>
+</template>
+<dialog aria-label="Live previews">
+  <nav aria-label="Preview controls">
+    <button id="close" autofocus>Close</button>
+    <button id="mobile" aria-pressed="false">Mobile</button>
+    <label><input id="linked" type="checkbox"> Link scroll</label>
+    <button id="replay">Replay motion</button>
+  </nav>
+  <div id="switcher"></div>
+  <div id="views"></div>
+</dialog>
 </html>
