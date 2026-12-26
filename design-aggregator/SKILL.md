@@ -30,7 +30,8 @@ For section work append --current PATH to start. PATH is the sanitized
 reference directory with index.html, thumb.png and optional local assets/.
 
 Keep the printed temporary ROUND path private. Give the user the loopback
-URL. Save ROUND/snapshot.json with scope, audience, fixed requirements,
+URL. Associate the round and recall preferences as described below.
+Save ROUND/snapshot.json with scope, audience, fixed requirements,
 project context, applicable preferences, sample data, simulated actions,
 shared preview requirements and desktop/mobile sizes (default 1440×900 and
 390×844). Copy approved local input assets into ROUND/inputs and reference
@@ -38,6 +39,61 @@ their absolute paths. Omit secrets and unrelated project data. Freeze inputs
 before launch. Run once:
 
     python scripts/gallery.py prepare ROUND ROUND/snapshot.json
+
+## Private preferences
+
+From scripts/ use Python with `from pathlib import Path` and
+`import preferences as p`. Use absolute Path values for project (repository
+root) and folder (printed ROUND). Keep the private home outside the product,
+by default under LOCALAPPDATA or ~/.local/share. For tests or a different
+private location set DESIGN_AGGREGATOR_HOME consistently across processes.
+Serialize edits in chat. Never pass history, scope decisions or the store
+path to workers or the browser.
+
+Call `p.associate(folder, project)` then `p.recall(project, screen)` before
+each brief, using a stable screen type such as "product-list". Apply current
+requirements and approved decisions first, then explicit likes and dislikes,
+then inferred defaults. Resolve conflicts in favor of project over global.
+Give all workers identical applicable constraints and the same single
+inferred default for challenge 3 to question, if available. Keep prompt
+caches in snapshot.json, snapshot-R2.json etc. and generated briefs only.
+
+At first selection, if scope is unset ask once whether to remember here
+(project), across projects (global) or just this time (one-time). Until
+answered and for one-time, keep feedback only in the active round. Honor
+scope changes. For project or global run save ROUND via gallery.py (append
+--queue if needed) and record evidence from chat using, for example,
+
+    p.record(scope, project, folder.name + "/R1", screen, {
+        "likes": {"typography": "serif headings"},
+        "dislikes": {"motion": "bounce"},
+        "selected": {"navigation": "rail"},
+        "alternatives": {"navigation": ["top bar"]}})
+
+Use a unique round identity per comparison, reusing it for edits. Collect
+layout, navigation, flow, typography, palette and motion separately. Include
+only actual selected parts and real competing options. Pins and skipped
+alternatives are neutral. Record explicit feedback immediately, even with
+no selection. Three distinct opposed choices establish a default.
+
+On request inspect with p.inspect(project). To correct or forget, identify
+the exact trait and explain which project and global entries it affects.
+Call p.forget(project, trait) for that value or category, or "*" to clear
+this project's memory and all global evidence when requested. Record any
+correction in the requested scope. Clear matching session notes, re-read
+preferences and rebuild affected snapshots before dispatch. Keep existing
+renders and approved product work intact.
+
+## Round lifetime
+
+Reopen the live URL for an unfinished comparison. If stopped, use
+python scripts/gallery.py resume ROUND only for a saved unfinished round.
+Check private run.json and worker status before continuing. Keep one-time
+and undecided sessions temporary. Stop their gallery process on session
+exit. A hard crash leaves temporary rounds for cleanup on next start.
+After freezing and stopping workers, run python scripts/gallery.py cancel
+ROUND for cancellation, or complete ROUND only after approved work has
+transferred successfully. Confirm the folder is gone. Apply this to all scopes.
 
 ## Dispatch
 

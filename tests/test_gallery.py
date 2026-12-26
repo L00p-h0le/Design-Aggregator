@@ -38,6 +38,25 @@ class GalleryTests(unittest.TestCase):
         (folder / "thumb.png").write_bytes(b"thumbnail")
         return folder
 
+    def test_resume_saved_round(self):
+        folder = self.fixture("A1")
+        (folder / "assets/icon.png").write_bytes(b"original")
+        self.assertTrue(gallery.publish(self.round, "A1", 1))
+        gallery.request(self.round, "save")
+        (folder / "assets/icon.png").write_bytes(b"late")
+        self.server.shutdown()
+        self.server.server_close()
+        with gallery.make_server(self.round, resume=True) as resumed:
+            thread = threading.Thread(target=resumed.serve_forever)
+            thread.start()
+            try:
+                with urlopen(f"http://127.0.0.1:{resumed.server_port}/A1/1/assets/icon.png") as reply:
+                    self.assertEqual(reply.read(), b"original")
+                self.assertEqual(gallery.retry(self.round, "A1", "manual"), 2)
+            finally:
+                resumed.shutdown()
+                thread.join()
+
     def test_shortlist(self):
         self.assertEqual(gallery.next_round([]), [(letter, None) for letter in "ABCD"])
         self.assertEqual(gallery.next_round(["C2"]), [("C", "C2")] * 3)

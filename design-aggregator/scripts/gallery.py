@@ -15,6 +15,8 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 from urllib.request import ProxyHandler, build_opener
 
+import preferences
+
 WEB = Path(__file__).with_name("web")
 SKILLS = dict(zip("ABCD", ["Anthropic Frontend Design", "UI UX Pro Max", "Design Taste", "Impeccable"]))
 SLOTS = [f"{letter}{n}" for n in range(1, 4) for letter in SKILLS]
@@ -24,7 +26,10 @@ ASSETS = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg", ".js", ".css", ".wof
 
 def create_round(root: Path) -> Path:
     root.mkdir(parents=True, exist_ok=True)
-    folder = Path(tempfile.mkdtemp(dir=root, prefix="round-"))
+    return initialize_round(Path(tempfile.mkdtemp(dir=root, prefix="round-")))
+
+
+def initialize_round(folder):
     (folder / "records").mkdir()
     for slot in SLOTS:
         (folder / slot / "1").mkdir(parents=True)
@@ -156,7 +161,7 @@ def freeze(round_dir: Path) -> None:
     request(round_dir, "freeze")
 
 
-def make_server(round_dir):
+def make_server(round_dir, *, resume=False):
     round_dir = round_dir.resolve()
     entries = {}
     assets = {}
@@ -220,8 +225,36 @@ def make_server(round_dir):
             entries[slot] = ready
         return True
 
-    if "current" in entries and not commit("current", 1):
+    state = round_dir / ".saved"
+    published = round_dir / ".published"
+    if resume:
+        saved = preferences.read(state)
+        entries = saved["entries"]
+        attempts = saved["attempts"]
+        number = saved["number"]
+        frozen = saved["frozen"]
+        index = saved["index"]
+        active = set(saved["active"])
+        repairs = set(saved["repairs"])
+        replacements = set(saved["replacements"])
+        for entry in index.values():
+            prefix = entry["preview"].removesuffix("index.html")
+            files = snapshot(published / prefix.strip("/"))
+            assets.update({prefix + name: data for name, data in files.items()})
+    elif "current" in entries and not commit("current", 1):
         raise ValueError("Invalid current page reference")
+
+    def checkpoint():
+        for url, data in assets.items():
+            path = published / url.lstrip("/")
+            if not path.exists():
+                path.parent.mkdir(parents=True, exist_ok=True)
+                staged = path.with_suffix(".tmp")
+                staged.write_bytes(data)
+                staged.replace(path)
+        preferences.save(state, dict(entries=entries, index=index, attempts=attempts, number=number,
+                                     frozen=frozen, active=list(active), repairs=list(repairs),
+                                     replacements=list(replacements)))
 
     def refine(sources, options):
         nonlocal number
@@ -293,11 +326,22 @@ def make_server(round_dir):
         return workers
 
     def decide(data):
+        saved = state.exists()
+        result = apply_action(data)
+        if result and saved:
+            checkpoint()
+        return result
+
+    def apply_action(data):
         nonlocal frozen
         try:
             action, slot, value = json.loads(data)
         except (ValueError, TypeError):
             return None
+        if action == "save":
+            if not state.exists():
+                checkpoint()
+            return True
         if action == "freeze":
             frozen = True
             return True
@@ -417,6 +461,10 @@ def make_server(round_dir):
             self.reply(data, mime, policy)
 
     class GalleryServer(ThreadingHTTPServer):
+        def service_actions(self):
+            if (round_dir / ".closing").exists():
+                threading.Thread(target=self.shutdown, daemon=True).start()
+
         def server_close(self):
             if control_thread.is_alive():
                 control.shutdown()
@@ -436,8 +484,8 @@ def make_server(round_dir):
     return server
 
 
-def serve(round_dir: Path) -> None:
-    with make_server(round_dir) as server:
+def serve(round_dir: Path, *, resume=False) -> None:
+    with make_server(round_dir, resume=resume) as server:
         url = f"http://127.0.0.1:{server.server_port}/"
         print(round_dir, flush=True)
         print(url, flush=True)
@@ -449,6 +497,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     commands = parser.add_subparsers(required=True, dest="command")
     commands.add_parser("start").add_argument("--current", type=Path)
+    for name in ("resume", "cancel", "complete", "save"):
+        cmd = commands.add_parser(name)
+        cmd.add_argument("round_dir", type=Path)
+        if name == "save":
+            cmd.add_argument("--queue", action="store_true")
     prepare_cmd = commands.add_parser("prepare")
     prepare_cmd.add_argument("round_dir", type=Path)
     prepare_cmd.add_argument("snapshot", type=Path)
@@ -466,11 +519,37 @@ if __name__ == "__main__":
             cmd.add_argument("slot")
             cmd.add_argument("value", type=int if command == "publish" else str)
     args = parser.parse_args()
-    if args.command == "start":
-        folder = create_round(Path(tempfile.gettempdir()) / "design-aggregator")
-        if args.current:
-            shutil.copytree(args.current, folder / "current/1", symlinks=True)
-        serve(folder)
+    if args.command in ("start", "resume"):
+        if args.command == "start":
+            folder = preferences.start()
+        else:
+            folder = args.round_dir.absolute()
+            preferences.acquire(folder)
+        try:
+            if args.command == "start":
+                initialize_round(folder)
+                if args.current:
+                    shutil.copytree(args.current, folder / "current/1", symlinks=True)
+            elif not (folder / ".saved").exists() or (folder / ".closing").exists():
+                sys.exit("Only unfinished saved rounds can resume")
+            serve(folder, resume=args.command == "resume")
+        finally:
+            preferences.release(folder)
+            if not (folder / ".saved").exists() or (folder / ".closing").exists():
+                preferences.cleanup(folder)
+    elif args.command in ("cancel", "complete"):
+        folder = args.round_dir.absolute()
+        preferences.validate(folder)
+        (folder / ".closing").touch()
+        try:
+            preferences.cleanup(folder)
+        except OSError:
+            # A live server closes itself after observing the marker.
+            deadline = time.monotonic() + 10
+            while folder.exists():
+                if time.monotonic() >= deadline:
+                    raise
+                time.sleep(0.1)
     elif args.command in ("prepare", "refine"):
         snapshot_data = json.loads(args.snapshot.read_text(encoding="utf-8-sig"))
         if args.command == "prepare":
