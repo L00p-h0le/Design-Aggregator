@@ -17,12 +17,12 @@ function updatePins() {
   $('#compare').disabled = pins.length < 2
   $('#compare').textContent = pins.length ? 'Compare (' + pins.join(', ') + ')' : 'Compare'
   $('#copy').disabled = !pins.length
-  $('#shortlist').hidden = true
-  $('#feedback').textContent = ''
 }
 
 function toggle(slot) {
   pins = pins.includes(slot) ? pins.filter(id => id !== slot) : [...pins, slot]
+  $('#shortlist').hidden = true
+  $('#feedback').textContent = ''
   updatePins()
   try {
     sessionStorage.setItem(storageKey, JSON.stringify(pins))

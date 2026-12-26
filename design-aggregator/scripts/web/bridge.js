@@ -1,5 +1,12 @@
 (() => {
   const extent = () => document.documentElement.scrollHeight - innerHeight
+  // Finished CSS animations without fill drop out of getAnimations().
+  const motion = new Set()
+  function rememberMotion() {
+    for (const animation of document.getAnimations()) motion.add(animation)
+  }
+  addEventListener('animationstart', rememberMotion, true)
+  addEventListener('load', rememberMotion)
   let target
   addEventListener('scroll', () => {
     if (Math.abs(scrollY - target) < 1 || extent() <= 0) return
@@ -9,7 +16,8 @@
   addEventListener('message', ({source, data}) => {
     if (source !== parent || parent === window) return
     if (data === 'replay') {
-      for (const animation of document.getAnimations()) {
+      rememberMotion()
+      for (const animation of motion) {
         animation.currentTime = 0
         animation.play()
       }

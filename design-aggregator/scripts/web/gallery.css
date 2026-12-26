@@ -56,6 +56,7 @@ section:has([aria-pressed=true]) { box-shadow: 0 0 0 2px #145442 }
 }
 .open:enabled:hover { box-shadow: 0 0 0 2px #145442 }
 .open strong {
+  z-index: 1;
   position: absolute;
   top: .75rem;
   left: .75rem;
