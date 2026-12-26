@@ -3,6 +3,7 @@ const dialog = $('dialog')
 const views = $('#views')
 const labels = ['', 'Native direction', 'Different structure', 'Different visual direction']
 const items = new Map()
+const qualified = id => id.includes('-') ? id : 'R1-' + id
 let pins = []
 let storageKey
 
@@ -32,7 +33,7 @@ function toggle(slot) {
 }
 
 $('#copy').onclick = async () => {
-  const text = pins.map(id => items.get(id).round + '/' + id).join(', ')
+  const text = pins.map(qualified).join(', ')
   try {
     await navigator.clipboard.writeText(text)
     $('#feedback').textContent = 'Copied'
@@ -55,7 +56,7 @@ function show(ids) {
     frame.src = items.get(id).preview
     views.append(frame)
     const button = document.createElement('button')
-    button.textContent = id
+    button.textContent = qualified(id)
     button.onclick = () => {
       for (const other of views.children) {
         other.classList.toggle('active', other === frame)
@@ -99,7 +100,7 @@ function render(item) {
   if (!card) {
     card = $('template').content.firstElementChild.cloneNode(true)
     card.id = slot
-    card.querySelector('strong').textContent = slot === 'current' ? 'Current' : slot
+    card.querySelector('strong').textContent = slot === 'current' ? 'Current' : qualified(slot)
     card.querySelector('h2').textContent = skill
     card.querySelector('.open').onclick = () => show([slot])
     card.querySelector('.pin').setAttribute('aria-label', 'Pin ' + slot)
@@ -107,7 +108,7 @@ function render(item) {
     $('main').append(card)
   }
   card.dataset.status = status
-  const challengeLabel = labels[challenge] || 'Reference'
+  const challengeLabel = labels[challenge] || challenge || 'Reference'
   card.querySelector('small').textContent = [challengeLabel, item.label, status === 'ready' && reason]
     .filter(Boolean).join(' · ')
   card.querySelector('.open').disabled = status !== 'ready'

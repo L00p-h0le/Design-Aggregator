@@ -96,3 +96,34 @@ server is live before repeating any request. Never restart it over the round.
   verify success before using the chosen record. Stop outstanding workers
   and clear queued assignments. Confirm the selected attempt matches the
   preview the user saw if a replacement arrived during selection.
+
+## Iterate in chat
+
+Pins are comparison only. Take typed IDs, pasted shortlists, descriptions
+and screenshots. Resolve bare IDs against the active round first. Look up
+earlier results in ROUND/index.json by full ID (C2 in round one is R1-C2).
+Ask only when the base or borrowed parts are ambiguous. For an explicit
+build choice freeze the whole gallery immediately and follow selection above.
+
+Save the full revised snapshot with feedback and approved local references
+under a new private filename. Use the original ROUND path for refine and
+freeze. Use qualified IDs from the index. Append --queue as needed.
+
+    python scripts/gallery.py refine ROUND SNAPSHOT R1-C2
+    python scripts/gallery.py refine ROUND SNAPSHOT R1-C2 R1-A1
+    python scripts/gallery.py refine ROUND SNAPSHOT
+    python scripts/gallery.py refine ROUND SNAPSHOT R1-C2 R1-A1 R1-D3 --combine
+
+Run only the requested case. One favorite gets three variations by its
+original skill. Several get one each. No favorites gets one fresh take per
+skill. Dispatch the printed assignments with their new briefs using the same
+template and settings. Keep logs in each new round's run.json. Use the output
+parent paths for controls, e.g. publish ROUND/R2 R2-C2 1. Keep earlier
+previews open in the same gallery.
+
+For a combination put the base first. Specify each borrowed part in the
+snapshot, e.g. C2 with A1 navigation, D3 motion and attached type sample.
+Use images for visible details and a working reference or description for
+motion. Preserve everything else from the base. Check one combined result
+(e.g. R2-C4) for responsive layout, style, interaction and motion at both
+widths. Show its ID and gallery URL and wait for explicit build approval.

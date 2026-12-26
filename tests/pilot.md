@@ -34,3 +34,17 @@ no exploration starts.
    A1 in B1 and verify both remain labeled and accessible.
 5. Choose A1 before completion. Verify freeze, stopped workers, rejected
    late publications and the same A1 on refresh. Repeat with cancellation.
+
+## Chat refinement
+
+1. Pin C2, A1 and D3. Check no work starts. Paste their IDs and ask for
+   “C2 with A1 navigation and D3 motion” with an attached type sample.
+   Expect one R2-C4. At both widths check navigation, motion replay, type,
+   billing and plan selection. Compare unspecified details to R1-C2.
+   Verify the product stays untouched while awaiting approval.
+2. Explore R1-C2 alone (three C variations), then R1-C2 and R1-A1 (one
+   each), then request fresh takes with no favorites (one per skill).
+   Reload and open R1-C2 and R3-C2 together. Verify their distinct IDs,
+   original content and clipboard text. Ask for an unclear base and check
+   for clarification. Choose the earlier C2 to build and verify generation
+   stops and its original record is selected.

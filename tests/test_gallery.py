@@ -37,6 +37,54 @@ class GalleryTests(unittest.TestCase):
         (folder / "thumb.png").write_bytes(b"thumbnail")
         return folder
 
+    def test_shortlist(self):
+        self.assertEqual(gallery.next_round([]), [(letter, None) for letter in "ABCD"])
+        self.assertEqual(gallery.next_round(["C2"]), [("C", "C2")] * 3)
+        self.assertEqual(gallery.next_round(["C2", "A1"]), [("C", "C2"), ("A", "A1")])
+
+    def test_earlier_id(self):
+        def refine(*sources):
+            result = subprocess.run([sys.executable, gallery.__file__, "refine", self.round,
+                                     snapshot, *sources, "--queue"], check=True, capture_output=True,
+                                    text=True, timeout=10)
+            return [json.loads(line) for line in result.stdout.splitlines()]
+
+        snapshot = self.round / "snapshot.json"
+        snapshot.write_text("{}")
+        for slot in ("C2", "A1", "D3"):
+            (self.fixture(slot) / "assets/icon.png").write_bytes(b"original")
+            self.assertTrue(gallery.publish(self.round, slot, 1))
+        first = self.manifest()["C2"]
+        (self.round / "C2/1/assets/icon.png").write_bytes(b"late edit")
+        worker, = refine("R1-C2")
+        self.assertEqual(worker["skill"], "design-taste-frontend")
+        self.assertEqual(len(worker["outputs"]), 3)
+        prompt = json.loads(Path(worker["brief"]).read_text(encoding="utf-8"))["prompt"]
+        self.assertIn("three distinct variations", prompt)
+        self.assertNotIn("Native direction", prompt)
+        second = self.round / "R2"
+        for path in worker["outputs"]:
+            folder = Path(path)
+            self.assertEqual(folder.parents[1], second)
+            (folder / "index.html").write_text("second")
+            (folder / "thumb.png").write_bytes(b"thumb")
+            self.assertTrue(gallery.request(second, "publish", folder.parent.name, 1, queue=True))
+        self.assertEqual(self.manifest()["C2"], first)
+        self.assertEqual(self.manifest()["R2-C2"]["status"], "ready")
+        index = json.loads((self.round / "index.json").read_text())
+        self.assertEqual(index["R1-C2"], first)
+        self.assertEqual(index["R2-C2"], self.manifest()["R2-C2"])
+        combined, = refine("R1-C2", "R1-A1", "R1-D3", "--combine")
+        self.assertEqual(list(map(Path, combined["outputs"])), [self.round / "R3/R3-C4/1"])
+        design = json.loads(Path(combined["brief"]).read_text(encoding="utf-8"))
+        self.assertEqual(design["snapshot"]["base"], "R1-C2")
+        self.assertEqual(list(design["snapshot"]["sources"]), ["R1-C2", "R1-A1", "R1-D3"])
+        self.assertIn("one responsive preview", design["prompt"])
+        self.assertEqual((self.round / "R3/sources/R1-C2/assets/icon.png").read_bytes(), b"original")
+        self.denied("/R3/sources/R1-C2/index.html")
+        with self.assertRaises(ValueError):
+            gallery.request(self.round, "refine", ["R2-A1"], {})
+
     def test_stale_publish(self):
         for slot in ("A1", "B1"):
             (self.fixture(slot) / "assets/icon.png").write_bytes(b"icon")
