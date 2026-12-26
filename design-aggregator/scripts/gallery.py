@@ -34,9 +34,19 @@ class References(HTMLParser):
         self.urls = []
 
     def handle_starttag(self, tag, attrs):
+        if tag in ("form", "base") or (tag == "meta" and "http-equiv" in dict(attrs)):
+            raise ValueError("Preview navigation is disabled")
         for key, value in attrs:
+            value = value or ""
+            if key in ("action", "formaction", "ping"):
+                raise ValueError("Preview submission is disabled")
+            if key in ("href", "xlink:href") and tag != "link" and not value.startswith("#"):
+                raise ValueError("Only fragment links are allowed")
             if key in ("src", "poster") or (tag == "link" and key == "href"):
-                self.urls.append(value or "")
+                self.urls.append(value)
+            if key in ("srcset", "imagesrcset"):
+                # Data URLs contain a comma between their header and payload.
+                self.urls.extend(re.findall(r"(?:^|,)\s*(data:[^,\s]*,[^,\s]*|[^,\s]+)[^,]*", value))
 
 
 def snapshot(folder):
@@ -148,8 +158,8 @@ def make_server(round_dir):
             if data is None:
                 return self.send_error(404)
             mime = mimetypes.guess_type(path)[0] or "application/octet-stream"
-            policy = (f"default-src 'none'; sandbox allow-scripts; frame-ancestors 'self'; "
-                      f"script-src {origin} 'unsafe-inline'; style-src {origin} 'unsafe-inline'; "
+            policy = ("default-src 'none'; sandbox; frame-ancestors 'self'; "
+                      f"script-src 'none'; style-src {origin} 'unsafe-inline'; "
                       f"img-src {origin} data:; font-src {origin} data:; base-uri 'none'; form-action 'none'")
             self.reply(data, mime, policy)
 

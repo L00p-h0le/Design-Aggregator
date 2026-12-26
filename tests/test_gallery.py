@@ -54,10 +54,32 @@ class GalleryTests(unittest.TestCase):
         slots = self.manifest()
         self.assertEqual(sum(item["status"] == "pending" for item in slots.values()), 10)
         with urlopen(self.url + slots["A1"]["preview"]) as response:
-            self.assertIn("sandbox allow-scripts", response.headers["Content-Security-Policy"])
+            policy = response.headers["Content-Security-Policy"]
+            self.assertIn("sandbox;", policy)
+            self.assertIn("script-src 'none'", policy)
             self.assertIn(b"icon.png", response.read())
         with urlopen(self.url + "/A1/1/assets/icon.png") as response:
             self.assertEqual(response.read(), b"icon")
+
+    def test_preview_navigation(self):
+        folder = self.fixture("A1")
+        for markup in ('<a href="https://example.org/">go</a>',
+                       '<meta http-equiv="refresh" content="0;url=https://example.org/">',
+                       '<form action="/"><button>send</button></form>',
+                       '<svg><a xlink:href="//example.org/">go</a></svg>'):
+            with self.subTest(markup=markup):
+                (folder / "index.html").write_text(markup)
+                self.assertFalse(gallery.publish(self.round, "A1", 1))
+        (folder / "index.html").write_text('<a href="#plan">Plan</a><input type="checkbox" id="plan">')
+        self.assertTrue(gallery.publish(self.round, "A1", 1))
+
+    def test_srcset(self):
+        folder = self.fixture("A1")
+        (folder / "index.html").write_text('<img srcset="assets/icon.png 1x, assets/large.png 2x">')
+        (folder / "assets/icon.png").write_bytes(b"icon")
+        self.assertFalse(gallery.publish(self.round, "A1", 1))
+        (folder / "assets/large.png").write_bytes(b"large")
+        self.assertTrue(gallery.publish(self.round, "A1", 1))
 
     def test_private_paths(self):
         folder = self.fixture("A1")

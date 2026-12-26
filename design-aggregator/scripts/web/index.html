@@ -33,7 +33,7 @@ async function poll() {
       if (item.status === 'ready') {
         const frame = document.createElement('iframe')
         frame.title = item.slot
-        frame.setAttribute('sandbox', 'allow-scripts')
+        frame.setAttribute('sandbox', '')
         frame.src = item.preview
         card.append(frame)
       } else {
