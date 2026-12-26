@@ -326,22 +326,23 @@ def make_server(round_dir, *, resume=False):
         return workers
 
     def decide(data):
-        saved = state.exists()
-        result = apply_action(data)
-        if result and saved:
-            checkpoint()
-        return result
-
-    def apply_action(data):
-        nonlocal frozen
         try:
             action, slot, value = json.loads(data)
         except (ValueError, TypeError):
             return None
         if action == "save":
-            if not state.exists():
-                checkpoint()
+            checkpoint()
             return True
+        if action == "one-time":
+            state.unlink(missing_ok=True)
+            return True
+        result = apply_action(action, slot, value)
+        if result and state.exists():
+            checkpoint()
+        return result
+
+    def apply_action(action, slot, value):
+        nonlocal frozen
         if action == "freeze":
             frozen = True
             return True
@@ -497,10 +498,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     commands = parser.add_subparsers(required=True, dest="command")
     commands.add_parser("start").add_argument("--current", type=Path)
-    for name in ("resume", "cancel", "complete", "save"):
+    for name in ("resume", "cancel", "complete", "save", "one-time"):
         cmd = commands.add_parser(name)
         cmd.add_argument("round_dir", type=Path)
-        if name == "save":
+        if name in ("save", "one-time"):
             cmd.add_argument("--queue", action="store_true")
     prepare_cmd = commands.add_parser("prepare")
     prepare_cmd.add_argument("round_dir", type=Path)

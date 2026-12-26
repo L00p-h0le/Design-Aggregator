@@ -60,7 +60,10 @@ caches in snapshot.json, snapshot-R2.json etc. and generated briefs only.
 
 At first selection, if scope is unset ask once whether to remember here
 (project), across projects (global) or just this time (one-time). Until
-answered and for one-time, keep feedback only in the active round. Honor
+answered and for one-time, keep feedback only in the active round. When
+switching from saved to one-time run python scripts/gallery.py one-time ROUND
+(append --queue if needed) before collecting any temporary feedback. Verify
+.saved is gone and use the temporary choice for the rest of this session. Honor
 scope changes. For project or global run save ROUND via gallery.py (append
 --queue if needed) and record evidence from chat using, for example,
 

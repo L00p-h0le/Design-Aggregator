@@ -1,4 +1,6 @@
+import json
 import os
+import threading
 import sys
 import tempfile
 import unittest
@@ -7,6 +9,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "design-aggregator/scripts"))
 import preferences as prefs
+import gallery
 
 
 class Preferences(unittest.TestCase):
@@ -37,6 +40,42 @@ class Preferences(unittest.TestCase):
         self.assertEqual(prefs.recall(self.project / ".", "list")["defaults"], {"layout": "grid"})
         self.assertEqual(prefs.recall(self.project, "detail")["defaults"], {})
         self.assertEqual(len(prefs.inspect(self.project)["project"]["list"]), 3)
+
+    def test_feedback_and_selection(self):
+        for number in range(3):
+            prefs.record("project", self.project, str(number), "list", {
+                "selected": {"motion": "fade"}, "alternatives": {"motion": ["bounce"]},
+                "dislikes": {"motion": "bounce"}})
+        result = prefs.recall(self.project, "list")
+        self.assertEqual(result["defaults"], {"motion": "fade"})
+        self.assertEqual(result["dislikes"], {"motion": "bounce"})
+
+    def test_escaped_cache(self):
+        folder = prefs.start()
+        prefs.associate(folder, self.project)
+        trait = "caf\u00e9"
+        prompt = folder / "snapshot.json"
+        prompt.write_text(json.dumps({"palette": trait}))
+        prefs.forget(self.project, trait)
+        self.assertFalse(prompt.exists())
+
+    def test_switch_to_one_time(self):
+        folder = gallery.initialize_round(prefs.start())
+        with gallery.make_server(folder) as server:
+            thread = threading.Thread(target=server.serve_forever)
+            thread.start()
+            try:
+                gallery.request(folder, "save")
+                gallery.request(folder, "one-time")
+                gallery.request(folder, "refine", [], {"snapshot": {}, "combine": False})
+                self.assertTrue((folder / "R2").exists())
+                self.assertFalse((folder / ".saved").exists())
+            finally:
+                server.shutdown()
+                thread.join()
+        prefs.release(folder)
+        prefs.start()
+        self.assertFalse(folder.exists())
 
     def test_project_over_global(self):
         prefs.record("global", self.project, "1", "list", {"likes": {"layout": "grid"}})

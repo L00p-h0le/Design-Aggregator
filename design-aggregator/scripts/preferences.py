@@ -49,13 +49,18 @@ def record(scope: str, project: Path, round_id: str, screen: str, choices: dict)
     local["scope"] = scope
     screens = local["screens"] if scope == "project" else data.setdefault("global", {})
     evidence = screens.setdefault(screen, {}).setdefault(round_id, {})
+    # Earlier rounds used bare category keys, so normalize them before edits.
+    for field, (kind, value) in list(evidence.items()):
+        if not field.startswith(kind + ":"):
+            evidence[kind + ":" + field] = evidence.pop(field)
     for category, trait in choices.get("selected", {}).items():
         if any(other != trait for other in choices.get("alternatives", {}).get(category, [])):
-            evidence[category] = ["selected", trait]
+            evidence["selected:" + category] = ["selected", trait]
     for kind in ("likes", "dislikes"):
         for category, trait in choices.get(kind, {}).items():
-            evidence.pop(category, None)
-            evidence[category] = [kind, trait]
+            field = kind + ":" + category
+            evidence.pop(field, None)
+            evidence[field] = [kind, trait]
     if not evidence:
         screens[screen].pop(round_id)
     save(path, data)
@@ -67,7 +72,8 @@ def recall(project: Path, screen: str) -> dict:
     for scope in ("global", "project"):
         counts = {}
         for evidence in data[scope].get(screen, {}).values():
-            for category, (kind, trait) in evidence.items():
+            for field, (kind, trait) in evidence.items():
+                category = field.removeprefix(kind + ":")
                 if kind == "selected":
                     pair = category, trait
                     counts[pair] = counts.get(pair, 0) + 1
@@ -100,12 +106,13 @@ def forget(project: Path, trait: str) -> None:
             screens = screens.get("screens", {})
         for rounds in screens.values():
             for identity, evidence in list(rounds.items()):
-                for category, (_, value) in list(evidence.items()):
+                for field, (kind, value) in list(evidence.items()):
+                    category = field.removeprefix(kind + ":")
                     if trait in (category, value, "*"):
                         affected.add(value)
                         if scope == "global":
                             global_change = True
-                        del evidence[category]
+                        del evidence[field]
                 if not evidence:
                     del rounds[identity]
     if trait == "*":
@@ -124,6 +131,10 @@ def forget(project: Path, trait: str) -> None:
                 if not re.fullmatch(r"(brief|snapshot[-\w]*|R\d+-[A-D]\d+)\.json", file.name):
                     continue
                 prompt = file.read_text(encoding="utf-8-sig")
+                try:
+                    prompt = json.dumps(json.loads(prompt), ensure_ascii=False)
+                except json.JSONDecodeError:
+                    pass  # Plain-text legacy prompts.
                 if (local and trait == "*") or any(word in prompt for word in affected):
                     file.unlink()
 
