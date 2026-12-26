@@ -181,12 +181,30 @@ def make_server(round_dir, *, resume=False):
                                   status="pending", thumbnail=None, preview=None)
 
     token = secrets.token_urlsafe()
-    lock = threading.Lock()
+    lock = threading.RLock()
     frozen = False
     attempts = dict.fromkeys(entries, 1)
     active = set(entries)
     repairs = set()
     replacements = set()
+
+    def write_ready(slot, ready, identity):
+        record = directory(slot) / "records" / f"{slot}.json"
+        previous = record.read_bytes() if record.exists() else None
+        temporary = record.with_suffix(".tmp")
+        temporary.write_text(json.dumps(ready))
+        staged_index = round_dir / "index.tmp"
+        staged_index.write_text(json.dumps({**index, identity: ready}))
+        temporary.replace(record)
+        try:
+            staged_index.replace(round_dir / "index.json")
+        except OSError:
+            if previous is not None:
+                temporary.write_bytes(previous)
+                temporary.replace(record)
+            else:
+                record.unlink()
+            raise
 
     def commit(slot, attempt):
         entry = entries[slot]
@@ -199,35 +217,31 @@ def make_server(round_dir, *, resume=False):
                          thumbnail=prefix + "thumb.png")
             ready.pop("reason", None)
             ready.pop("label", None)
-            record = directory(slot) / "records" / f"{slot}.json"
-            previous = record.read_bytes() if record.exists() else None
-            temporary = record.with_suffix(".tmp")
-            temporary.write_text(json.dumps(ready))
             identity = slot if "-" in slot else "R1-" + slot
-            staged_index = round_dir / "index.tmp"
-            staged_index.write_text(json.dumps({**index, identity: ready}))
-            temporary.replace(record)
-            try:
-                staged_index.replace(round_dir / "index.json")
-            except OSError:
-                if previous is not None:
-                    temporary.write_bytes(previous)
-                    temporary.replace(record)
-                else:
-                    record.unlink()
-                raise
-            index[identity] = ready
+            if not saved_round:
+                write_ready(slot, ready, identity)
         except (OSError, ValueError, RuntimeError):
             return False
         with lock:
+            index[identity] = ready
             active.remove(slot)
             assets.update({prefix + name: data for name, data in files.items()})
             entries[slot] = ready
+            if saved_round:
+                # A failed checkpoint may have staged different files for this attempt.
+                orphan = published / prefix.strip("/")
+                if orphan.exists():
+                    shutil.rmtree(orphan)
+                checkpoint()
+                write_ready(slot, ready, identity)
         return True
 
     state = round_dir / ".saved"
     published = round_dir / ".published"
-    if resume:
+    saved_round = resume
+
+    def restore():
+        nonlocal entries, attempts, number, frozen, index, active, repairs, replacements
         saved = preferences.read(state)
         entries = saved["entries"]
         attempts = saved["attempts"]
@@ -237,10 +251,23 @@ def make_server(round_dir, *, resume=False):
         active = set(saved["active"])
         repairs = set(saved["repairs"])
         replacements = set(saved["replacements"])
+        assets.clear()
         for entry in index.values():
             prefix = entry["preview"].removesuffix("index.html")
             files = snapshot(published / prefix.strip("/"))
             assets.update({prefix + name: data for name, data in files.items()})
+
+    if resume:
+        restore()
+        # A crash can leave either derived file out of sync with the saved round.
+        for slot, entry in entries.items():
+            record = directory(slot) / "records" / f"{slot}.json"
+            if entry["status"] == "ready":
+                identity = slot if "-" in slot else "R1-" + slot
+                preferences.save(record, index[identity])
+            else:
+                record.unlink(missing_ok=True)
+        preferences.save(round_dir / "index.json", index)
     elif "current" in entries and not commit("current", 1):
         raise ValueError("Invalid current page reference")
 
@@ -325,21 +352,40 @@ def make_server(round_dir, *, resume=False):
             entries.update(new)
         return workers
 
+    blocked = False
+
     def decide(data):
+        nonlocal blocked, saved_round
+        if blocked:
+            return None
         try:
             action, slot, value = json.loads(data)
         except (ValueError, TypeError):
             return None
-        if action == "save":
-            checkpoint()
-            return True
-        if action == "one-time":
-            state.unlink(missing_ok=True)
-            return True
-        result = apply_action(action, slot, value)
-        if result and state.exists():
-            checkpoint()
-        return result
+        with lock:
+            try:
+                if action == "save":
+                    checkpoint()
+                    saved_round = True
+                    return True
+                if action == "one-time":
+                    state.unlink(missing_ok=True)
+                    saved_round = False
+                    return True
+                result = apply_action(action, slot, value)
+                if result and saved_round and action != "publish":
+                    checkpoint()
+                return result
+            except OSError:
+                if saved_round:
+                    blocked = True
+                    try:
+                        restore()
+                    except OSError:
+                        # Resume will retry the repair when storage is available.
+                        entries.clear()
+                        assets.clear()
+                return None
 
     def apply_action(action, slot, value):
         nonlocal frozen

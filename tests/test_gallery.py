@@ -43,10 +43,14 @@ class GalleryTests(unittest.TestCase):
         (folder / "assets/icon.png").write_bytes(b"original")
         self.assertTrue(gallery.publish(self.round, "A1", 1))
         gallery.request(self.round, "save")
+        (self.round / "records/A1.json").unlink()
+        (self.round / "index.json").write_text("{}")
         (folder / "assets/icon.png").write_bytes(b"late")
         self.server.shutdown()
         self.server.server_close()
         with gallery.make_server(self.round, resume=True) as resumed:
+            record = json.loads((self.round / "records/A1.json").read_text())
+            self.assertEqual(json.loads((self.round / "index.json").read_text()), {"R1-A1": record})
             thread = threading.Thread(target=resumed.serve_forever)
             thread.start()
             try:
@@ -56,6 +60,35 @@ class GalleryTests(unittest.TestCase):
             finally:
                 resumed.shutdown()
                 thread.join()
+
+    def test_failed_saved_publish(self):
+        icon = self.fixture("A1") / "assets/icon.png"
+        icon.write_bytes(b"icon")
+        gallery.request(self.round, "save")
+        with patch.object(gallery.preferences, "save", side_effect=OSError("Locked")):
+            with self.assertRaises(ValueError):
+                gallery.publish(self.round, "A1", 1)
+        self.assertEqual(self.manifest()["A1"]["status"], "pending")
+        self.assertFalse((self.round / "records/A1.json").exists())
+        with self.assertRaises(ValueError):
+            gallery.retry(self.round, "B1", "manual")
+        self.server.shutdown()
+        self.server.server_close()
+        with gallery.make_server(self.round, resume=True):
+            self.assertFalse((self.round / "records/A1.json").exists())
+            self.assertEqual(json.loads((self.round / "index.json").read_text()), {})
+            icon.write_bytes(b"replacement")
+            self.assertTrue(gallery.publish(self.round, "A1", 1))
+            self.assertEqual((self.round / ".published/A1/1/assets/icon.png").read_bytes(), b"replacement")
+
+    def test_failed_saved_freeze(self):
+        gallery.request(self.round, "save")
+        with patch.object(gallery.preferences, "save", side_effect=OSError("Locked")):
+            with self.assertRaises(ValueError):
+                gallery.request(self.round, "freeze", queue=True)
+        with self.assertRaises(ValueError):
+            gallery.freeze(self.round)
+        self.assertFalse(json.loads((self.round / ".saved").read_text())["frozen"])
 
     def test_shortlist(self):
         self.assertEqual(gallery.next_round([]), [(letter, None) for letter in "ABCD"])

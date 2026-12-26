@@ -41,6 +41,15 @@ class Preferences(unittest.TestCase):
         self.assertEqual(prefs.recall(self.project, "detail")["defaults"], {})
         self.assertEqual(len(prefs.inspect(self.project)["project"]["list"]), 3)
 
+    def test_unopposed_correction_retracts_vote(self):
+        for number in ("1", "2", "3"):
+            prefs.record("project", self.project, number, "list", {
+                "selected": {"layout": "grid"}, "alternatives": {"layout": ["rows"]}})
+        self.assertEqual(prefs.recall(self.project, "list")["defaults"], {"layout": "grid"})
+        prefs.record("project", self.project, "3", "list", {
+            "selected": {"layout": "grid"}, "alternatives": {"layout": ["grid"]}})
+        self.assertEqual(prefs.recall(self.project, "list")["defaults"], {})
+
     def test_feedback_and_selection(self):
         for number in range(3):
             prefs.record("project", self.project, str(number), "list", {

@@ -9,4 +9,6 @@ Repeat in fresh rounds at 1440 and 390 CSS pixels.
 3. Wait until entry animations finish. Replay motion, check both animations restart. Switch to mobile width, then back. Escape to the grid and open one design full size. Compare Current beside a redesign if supplied.
 4. Refresh. Check A1 and C1 stay pinned. Copy shortlist, paste and verify both round-qualified IDs. Deny clipboard access and repeat using selected text. Publish D1 while the fallback text is selected. Check selection and copy instructions survive polling. Pin B1, verify fallback clears and check three-way comparison.
 
+5. With only Current pinned, verify Copy is disabled. Pin A1 too and verify Compare opens both previews with Current labeled Current. Verify clipboard and fallback text both contain only R1-A1.
+
 Coordinator verified live comparison in Chrome at desktop and mobile widths.

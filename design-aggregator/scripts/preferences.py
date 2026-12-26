@@ -54,6 +54,7 @@ def record(scope: str, project: Path, round_id: str, screen: str, choices: dict)
         if not field.startswith(kind + ":"):
             evidence[kind + ":" + field] = evidence.pop(field)
     for category, trait in choices.get("selected", {}).items():
+        evidence.pop("selected:" + category, None)
         if any(other != trait for other in choices.get("alternatives", {}).get(category, [])):
             evidence["selected:" + category] = ["selected", trait]
     for kind in ("likes", "dislikes"):

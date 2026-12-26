@@ -3,7 +3,8 @@ const dialog = $('dialog')
 const views = $('#views')
 const labels = ['', 'Native direction', 'Different structure', 'Different visual direction']
 const items = new Map()
-const qualified = id => id.includes('-') ? id : 'R1-' + id
+const qualified = id => id === 'current' ? 'Current' : id.includes('-') ? id : 'R1-' + id
+const shortlist = () => pins.filter(id => id !== 'current').map(qualified)
 let pins = []
 let storageKey
 
@@ -17,7 +18,7 @@ function updatePins() {
   }
   $('#compare').disabled = pins.length < 2
   $('#compare').textContent = pins.length ? 'Compare (' + pins.join(', ') + ')' : 'Compare'
-  $('#copy').disabled = !pins.length
+  $('#copy').disabled = !shortlist().length
 }
 
 function toggle(slot) {
@@ -33,7 +34,7 @@ function toggle(slot) {
 }
 
 $('#copy').onclick = async () => {
-  const text = pins.map(qualified).join(', ')
+  const text = shortlist().join(', ')
   try {
     await navigator.clipboard.writeText(text)
     $('#feedback').textContent = 'Copied'
@@ -100,7 +101,7 @@ function render(item) {
   if (!card) {
     card = $('template').content.firstElementChild.cloneNode(true)
     card.id = slot
-    card.querySelector('strong').textContent = slot === 'current' ? 'Current' : qualified(slot)
+    card.querySelector('strong').textContent = qualified(slot)
     card.querySelector('h2').textContent = skill
     card.querySelector('.open').onclick = () => show([slot])
     card.querySelector('.pin').setAttribute('aria-label', 'Pin ' + slot)
