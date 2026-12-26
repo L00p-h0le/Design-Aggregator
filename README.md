@@ -12,11 +12,25 @@ Give four design skills the same brief and compare **12 working previews** of on
 
 You’ll need Python 3.11 or newer, a browser, and a Codex session that can launch subagents, run local processes, and render browser previews. The gallery uses the Python standard library and plain HTML, CSS, and JavaScript.
 
-In Codex, paste this request:
+### Install with npx
+
+Run this from the project where you want to use Design Aggregator. The [Skills CLI](https://github.com/vercel-labs/skills) requires Node.js 22.20 or newer and npm.
+
+```sh
+npx skills add L00p-h0le/Design-Aggregator --skill design-aggregator -a codex -y
+```
+
+This installs the skill in `.agents/skills/design-aggregator/` for the current project. Add `-g` to install it for your user across projects. Omit `-y` if you want to review the install prompts.
+
+### Install from Codex chat
+
+You can also paste this request into Codex:
 
 ```text
 $skill-installer Install the skill from https://github.com/L00p-h0le/Design-Aggregator/tree/main/design-aggregator
 ```
+
+### Install the four design skills
 
 For the full comparison, make sure Codex can also see these four skills. Each is installed separately. Skip any you already have.
 
@@ -27,7 +41,7 @@ For the full comparison, make sure Codex can also see these four skills. Each is
 | C | [Design Taste](https://skills.sh/leonxlnx/taste-skill/design-taste-frontend) | `design-taste-frontend` |
 | D | [Impeccable](https://skills.sh/pbakaus/impeccable/impeccable) | `impeccable` |
 
-If you use the [Skills CLI](https://github.com/vercel-labs/skills), run these commands from your target project with Node.js and npm available:
+To install all four with the Skills CLI, run these commands in the same project. If you installed Design Aggregator globally, add `-g` to each command for the same scope.
 
 ```sh
 npx skills add https://github.com/anthropics/skills --skill frontend-design -a codex
