@@ -1,0 +1,7 @@
+interface:
+  display_name: "Design Aggregator"
+  short_description: "Compare twelve working designs from four skills"
+  default_prompt: "Use $design-aggregator to compare designs for my screen."
+
+policy:
+  allow_implicit_invocation: false

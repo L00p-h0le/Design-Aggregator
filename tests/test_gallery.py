@@ -41,6 +41,22 @@ class GalleryTests(unittest.TestCase):
             urlopen(self.url + path)
         self.assertEqual(exc.exception.code, 404)
 
+    def test_shared_brief(self):
+        brief = {"scope": "Pricing", "plans": ["Solo", "Studio"]}
+        path = gallery.prepare_brief(self.round, brief)
+        self.denied("/brief.json")
+        prompt = (gallery.WEB.parents[1] / "references/worker.md").read_text(encoding="utf-8")
+        workers = list(gallery.assignments(path))
+        self.assertEqual([worker["skill"] for worker in workers], [
+            "frontend-design", "ui-ux-pro-max", "design-taste-frontend", "impeccable"
+        ])
+        for letter, worker in zip("ABCD", workers):
+            common = json.loads(Path(worker["brief"]).read_text(encoding="utf-8"))
+            self.assertEqual(common, {"snapshot": brief, "prompt": prompt})
+            self.assertEqual(worker["outputs"], [str(self.round / f"{letter}{n}" / "1") for n in range(1, 4)])
+        with self.assertRaises(FileExistsError):
+            gallery.prepare_brief(self.round, {"scope": "changed"})
+
     def test_partial_round(self):
         slots = self.manifest()
         self.assertEqual(len(slots), 12)

@@ -16,6 +16,7 @@ from urllib.request import ProxyHandler, build_opener
 WEB = Path(__file__).with_name("web")
 SKILLS = dict(zip("ABCD", ["Anthropic Frontend Design", "UI UX Pro Max", "Design Taste", "Impeccable"]))
 SLOTS = [f"{letter}{n}" for n in range(1, 4) for letter in SKILLS]
+WORKERS = dict(zip("ABCD", ["frontend-design", "ui-ux-pro-max", "design-taste-frontend", "impeccable"]))
 ASSETS = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg", ".js", ".css", ".woff", ".woff2", ".ttf", ".avif"}
 
 
@@ -26,6 +27,21 @@ def create_round(root: Path) -> Path:
     for slot in SLOTS:
         (folder / slot / "1").mkdir(parents=True)
     return folder
+
+
+def prepare_brief(round_dir: Path, brief: dict) -> Path:
+    prompt = (WEB.parents[1] / "references/worker.md").read_text(encoding="utf-8")
+    path = round_dir / "brief.json"
+    data = json.dumps({"prompt": prompt, "snapshot": brief}, indent=2, allow_nan=False)
+    with path.open("x", encoding="utf-8") as file:
+        file.write(data)
+    return path
+
+
+def assignments(brief: Path):
+    for letter, skill in WORKERS.items():
+        outputs = [str(brief.parent / slot / "1") for slot in SLOTS if slot.startswith(letter)]
+        yield dict(brief=str(brief), skill=skill, outputs=outputs)
 
 
 class References(HTMLParser):
@@ -220,6 +236,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     commands = parser.add_subparsers(required=True, dest="command")
     commands.add_parser("start")
+    prepare_cmd = commands.add_parser("prepare")
+    prepare_cmd.add_argument("round_dir", type=Path)
+    prepare_cmd.add_argument("snapshot", type=Path)
     publish_cmd = commands.add_parser("publish")
     publish_cmd.add_argument("round_dir", type=Path)
     publish_cmd.add_argument("slot", choices=SLOTS)
@@ -227,5 +246,9 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if args.command == "start":
         serve(create_round(Path(tempfile.gettempdir()) / "design-aggregator"))
+    elif args.command == "prepare":
+        brief = prepare_brief(args.round_dir, json.loads(args.snapshot.read_text(encoding="utf-8-sig")))
+        for assignment in assignments(brief):
+            print(json.dumps(assignment))
     else:
         sys.exit(0 if publish(args.round_dir, args.slot, args.attempt) else 1)
