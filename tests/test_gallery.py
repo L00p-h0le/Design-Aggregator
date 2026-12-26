@@ -5,6 +5,7 @@ import tempfile
 import threading
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import urlopen
 
@@ -83,7 +84,45 @@ class GalleryTests(unittest.TestCase):
         self.assertEqual((self.round / "R3/sources/R1-C2/assets/icon.png").read_bytes(), b"original")
         self.denied("/R3/sources/R1-C2/index.html")
         with self.assertRaises(ValueError):
-            gallery.request(self.round, "refine", ["R2-A1"], {})
+            gallery.request(self.round, "refine", ["R2-A1"], {"snapshot": {}})
+
+    def test_refine_write_failure(self):
+        folder = self.round / "R2"
+        with self.assertRaises(ValueError):
+            gallery.request(self.round, "refine", [], {"snapshot": {"bad": float("nan")}})
+        self.assertFalse(folder.exists())
+        folder.mkdir()
+        with self.assertRaises(ValueError):
+            gallery.request(self.round, "refine", [], {"snapshot": {}})
+        folder.rmdir()
+        workers = gallery.request(self.round, "refine", [], {"snapshot": {}})
+        self.assertEqual(len(workers), 4)
+        self.assertTrue((folder / "R2-A1.json").is_file())
+
+    def test_failed_index_commit(self):
+        record = self.round / "records/A1.json"
+        replace = Path.replace
+
+        def fail_index(path, destination):
+            if destination.name == "index.json":
+                raise OSError("Index locked")
+            return replace(path, destination)
+
+        for attempt in (1, 2):
+            (self.fixture("A1", attempt) / "assets/icon.png").write_bytes(b"icon")
+            previous = self.manifest()["A1"]
+            with patch.object(Path, "replace", fail_index):
+                self.assertFalse(gallery.publish(self.round, "A1", attempt))
+            self.assertEqual(self.manifest()["A1"], previous)
+            if attempt == 1:
+                self.assertFalse(record.exists())
+            else:
+                self.assertEqual(json.loads(record.read_text())["attempt"], 1)
+                self.assertEqual(json.loads((self.round / "index.json").read_text())["R1-A1"]["attempt"], 1)
+            self.assertTrue(gallery.publish(self.round, "A1", attempt))
+            self.assertEqual(json.loads(record.read_text()), self.manifest()["A1"])
+            if attempt == 1:
+                gallery.retry(self.round, "A1", "manual")
 
     def test_stale_publish(self):
         for slot in ("A1", "B1"):

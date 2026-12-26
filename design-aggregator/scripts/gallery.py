@@ -195,14 +195,22 @@ def make_server(round_dir):
             ready.pop("reason", None)
             ready.pop("label", None)
             record = directory(slot) / "records" / f"{slot}.json"
+            previous = record.read_bytes() if record.exists() else None
             temporary = record.with_suffix(".tmp")
             temporary.write_text(json.dumps(ready))
-            temporary.replace(record)
             identity = slot if "-" in slot else "R1-" + slot
-            updated = {**index, identity: ready}
-            temporary = round_dir / "index.tmp"
-            temporary.write_text(json.dumps(updated))
-            temporary.replace(round_dir / "index.json")
+            staged_index = round_dir / "index.tmp"
+            staged_index.write_text(json.dumps({**index, identity: ready}))
+            temporary.replace(record)
+            try:
+                staged_index.replace(round_dir / "index.json")
+            except OSError:
+                if previous is not None:
+                    temporary.write_bytes(previous)
+                    temporary.replace(record)
+                else:
+                    record.unlink()
+                raise
             index[identity] = ready
         except (OSError, ValueError, RuntimeError):
             return False
@@ -236,6 +244,9 @@ def make_server(round_dir):
         workers = []
         try:
             folder.mkdir()
+        except OSError:
+            return None
+        try:
             (folder / "records").mkdir()
             for source in sources:
                 prefix = index[source]["preview"].removesuffix("index.html")
@@ -272,6 +283,7 @@ def make_server(round_dir):
                                       name=slot, direction=direction)
                 workers.append(dict(brief=str(brief), skill=WORKERS[letter], outputs=[str(output)]))
         except (OSError, ValueError):
+            shutil.rmtree(folder, ignore_errors=True)
             return None
         with lock:
             number += 1
