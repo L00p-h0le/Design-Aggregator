@@ -72,10 +72,30 @@ class GalleryTests(unittest.TestCase):
         (self.fixture("A1", 3) / "assets/icon.png").write_bytes(b"new")
         self.assertTrue(gallery.publish(self.round, "A1", 3))
         gallery.request(self.round, "label", "A1", "Similar to B1")
-        self.assertEqual(self.manifest()["A1"]["reason"], "Similar to B1")
+        self.assertEqual(self.manifest()["A1"]["label"], "Similar to B1")
         self.assertEqual(self.manifest()["A1"]["preview"], "/A1/3/index.html")
         with self.assertRaises(ValueError):
             gallery.retry(self.round, "A1", "repair")
+
+    def test_replacement_labels(self):
+        for slot in ("A1", "B1"):
+            (self.fixture(slot) / "assets/icon.png").write_bytes(b"icon")
+            self.assertTrue(gallery.publish(self.round, slot, 1))
+            if slot == "A1":
+                gallery.request(self.round, "label", slot, "Similar layout")
+            gallery.retry(self.round, slot, "duplicate")
+            gallery.request(self.round, "failed", slot, "broken")
+            if slot == "B1":
+                gallery.request(self.round, "label", slot, "Similar layout")
+            entry = self.manifest()[slot]
+            self.assertEqual(entry["label"], "Similar layout")
+            self.assertEqual(entry["reason"], "failed · broken")
+
+    def test_failed_requires_retry(self):
+        gallery.request(self.round, "failed", "A1", "broken")
+        with self.assertRaises(ValueError):
+            gallery.request(self.round, "pending", "A1", "Started")
+        self.assertEqual(self.manifest()["A1"]["status"], "failed")
 
     def test_queue_cli(self):
         def run(command, *args):

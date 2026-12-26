@@ -170,6 +170,7 @@ def make_server(round_dir):
             ready = dict(entry, status="ready", attempt=attempt, preview=prefix + "index.html",
                          thumbnail=prefix + "thumb.png")
             ready.pop("reason", None)
+            ready.pop("label", None)
             record = round_dir / "records" / f"{slot}.json"
             temporary = record.with_suffix(".tmp")
             temporary.write_text(json.dumps(ready))
@@ -222,14 +223,18 @@ def make_server(round_dir):
             action = "pending"
         elif action not in ("queued", "pending", "failed", "label"):
             return None
+        elif entry["status"] == "failed" and action in ("pending", "queued"):
+            return None
         if action in ("failed", "queued"):
             active.discard(slot)
         elif action == "pending" and entry["status"] == "queued":
             active.add(slot)
         with lock:
-            if entry["status"] == "ready":
-                entry["reason"] = value if action == "label" else f"{action} · {value}"
-            elif action != "label":
+            if action == "label":
+                entry["label"] = value
+            elif entry["status"] == "ready":
+                entry["reason"] = f"{action} · {value}"
+            else:
                 entry.update(status=action, attempt=attempts[slot], reason=value)
         return attempts[slot]
 

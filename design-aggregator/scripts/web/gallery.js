@@ -108,8 +108,8 @@ function render(item) {
   }
   card.dataset.status = status
   const challengeLabel = labels[challenge] || 'Reference'
-  card.querySelector('small').textContent = status === 'ready' && reason
-    ? challengeLabel + ' · ' + reason : challengeLabel
+  card.querySelector('small').textContent = [challengeLabel, item.label, status === 'ready' && reason]
+    .filter(Boolean).join(' · ')
   card.querySelector('.open').disabled = status !== 'ready'
   const surface = card.querySelector('span')
   if (status === 'ready') {
