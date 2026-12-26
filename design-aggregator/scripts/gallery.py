@@ -3,9 +3,11 @@ import json
 import mimetypes
 import re
 import secrets
+import shutil
 import sys
 import tempfile
 import threading
+import time
 import webbrowser
 from html.parser import HTMLParser
 from http.server import BaseHTTPRequestHandler, HTTPServer, ThreadingHTTPServer
@@ -99,13 +101,41 @@ def snapshot(folder):
     return files
 
 
-def publish(round_dir: Path, slot: str, attempt: int) -> bool:
-    if slot not in SLOTS or type(attempt) is not int or attempt < 1:
-        return False
+def request(round_dir, action, slot=None, value=None, *, queue=False):
     control = json.loads((round_dir / "control.json").read_text())
-    url = f"http://127.0.0.1:{control['port']}/{control['token']}/publish/{slot}/{attempt}"
-    with build_opener(ProxyHandler({})).open(url, data=b"") as response:
-        return json.load(response)
+    data = json.dumps([action, slot, value]).encode()
+    if queue:
+        inbox = round_dir / control["token"]
+        path = inbox / secrets.token_hex(16)
+        path.write_bytes(data)
+        path.rename(path.with_suffix(".request"))
+        reply = path.with_suffix(".reply")
+        deadline = time.monotonic() + 15
+        while not reply.exists():
+            if time.monotonic() >= deadline:
+                raise TimeoutError("Control reply missing. Check server and slot before repeating.")
+            time.sleep(0.1)
+        result = json.loads(reply.read_bytes())
+        reply.unlink()
+    else:
+        url = f"http://127.0.0.1:{control['port']}/{control['token']}"
+        with build_opener(ProxyHandler({})).open(url, data=data) as response:
+            result = json.load(response)
+    if result is None:
+        raise ValueError("Round closed or request rejected")
+    return result
+
+
+def publish(round_dir: Path, slot: str, attempt: int) -> bool:
+    return request(round_dir, "publish", slot, attempt)
+
+
+def retry(round_dir: Path, slot: str, reason: str) -> int:
+    return request(round_dir, "retry", slot, reason)
+
+
+def freeze(round_dir: Path) -> None:
+    request(round_dir, "freeze")
 
 
 def make_server(round_dir):
@@ -124,16 +154,22 @@ def make_server(round_dir):
 
     token = secrets.token_urlsafe()
     lock = threading.Lock()
+    frozen = False
+    attempts = dict.fromkeys(entries, 1)
+    active = set(entries)
+    repairs = set()
+    replacements = set()
 
     def commit(slot, attempt):
         entry = entries[slot]
-        if entry["status"] != "pending" or entry["attempt"] != attempt:
+        if slot not in active or attempts[slot] != attempt:
             return False
         prefix = f"/{slot}/{attempt}/"
         try:
             files = snapshot(round_dir / slot / str(attempt))
-            ready = dict(entry, status="ready", preview=prefix + "index.html",
+            ready = dict(entry, status="ready", attempt=attempt, preview=prefix + "index.html",
                          thumbnail=prefix + "thumb.png")
+            ready.pop("reason", None)
             record = round_dir / "records" / f"{slot}.json"
             temporary = record.with_suffix(".tmp")
             temporary.write_text(json.dumps(ready))
@@ -141,12 +177,61 @@ def make_server(round_dir):
         except (OSError, ValueError, RuntimeError):
             return False
         with lock:
+            active.remove(slot)
             assets.update({prefix + name: data for name, data in files.items()})
             entries[slot] = ready
         return True
 
     if "current" in entries and not commit("current", 1):
         raise ValueError("Invalid current page reference")
+
+    def decide(data):
+        nonlocal frozen
+        try:
+            action, slot, value = json.loads(data)
+        except (ValueError, TypeError):
+            return None
+        if action == "freeze":
+            frozen = True
+            return True
+        if frozen or not isinstance(slot, str) or slot not in SLOTS:
+            return False if action == "publish" else None
+        if action == "publish":
+            return type(value) is int and commit(slot, value)
+        if not isinstance(value, str) or not value.strip():
+            return None
+        entry = entries[slot]
+        if action == "retry":
+            if value not in ("repair", "duplicate", "manual"):
+                return None
+            if value == "repair" and slot in repairs:
+                return None
+            if value == "duplicate" and (slot[0] in replacements or entry["status"] != "ready"):
+                return None
+            attempt = attempts[slot] + 1
+            try:
+                (round_dir / slot / str(attempt)).mkdir()
+            except OSError:
+                return None
+            attempts[slot] = attempt
+            active.add(slot)
+            if value == "repair":
+                repairs.add(slot)
+            if value == "duplicate":
+                replacements.add(slot[0])
+            action = "pending"
+        elif action not in ("queued", "pending", "failed", "label"):
+            return None
+        if action in ("failed", "queued"):
+            active.discard(slot)
+        elif action == "pending" and entry["status"] == "queued":
+            active.add(slot)
+        with lock:
+            if entry["status"] == "ready":
+                entry["reason"] = value if action == "label" else f"{action} · {value}"
+            elif action != "label":
+                entry.update(status=action, attempt=attempts[slot], reason=value)
+        return attempts[slot]
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):
@@ -164,11 +249,24 @@ def make_server(round_dir):
 
     class Control(Handler):
         def do_POST(self):
-            match = re.fullmatch(f"/{token}/publish/" + r"([A-D][1-3])/([1-9][0-9]{0,9})", self.path)
-            if not match:
+            if self.path != f"/{token}":
                 return self.send_error(404)
-            result = commit(match[1], int(match[2]))
+            result = decide(self.rfile.read(int(self.headers["Content-Length"])))
             self.reply(json.dumps(result).encode(), "application/json")
+
+    class ControlServer(HTTPServer):
+        def service_actions(self):
+            # Isolated shells can share files even when loopback is inaccessible.
+            for path in inbox.glob("*.request"):
+                try:
+                    data = path.read_bytes()
+                    path.unlink()
+                    result = decide(data)
+                    temporary = path.with_suffix(".tmp")
+                    temporary.write_text(json.dumps(result))
+                    temporary.replace(path.with_suffix(".reply"))
+                except OSError:
+                    continue
 
     class Gallery(Handler):
         def do_GET(self):
@@ -213,7 +311,9 @@ def make_server(round_dir):
             control.server_close()
             super().server_close()
 
-    control = HTTPServer(("127.0.0.1", 0), Control)
+    inbox = round_dir / token
+    inbox.mkdir()
+    control = ControlServer(("127.0.0.1", 0), Control)
     control_thread = threading.Thread(target=control.serve_forever, daemon=True)
     server = GalleryServer(("127.0.0.1", 0), Gallery)
     credentials = round_dir / "control.json"
@@ -235,20 +335,33 @@ def serve(round_dir: Path) -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     commands = parser.add_subparsers(required=True, dest="command")
-    commands.add_parser("start")
+    commands.add_parser("start").add_argument("--current", type=Path)
     prepare_cmd = commands.add_parser("prepare")
     prepare_cmd.add_argument("round_dir", type=Path)
     prepare_cmd.add_argument("snapshot", type=Path)
-    publish_cmd = commands.add_parser("publish")
-    publish_cmd.add_argument("round_dir", type=Path)
-    publish_cmd.add_argument("slot", choices=SLOTS)
-    publish_cmd.add_argument("attempt", type=int)
+    for command in ("publish", "retry", "queued", "pending", "failed", "label", "freeze"):
+        cmd = commands.add_parser(command)
+        cmd.add_argument("round_dir", type=Path)
+        cmd.add_argument("--queue", action="store_true")
+        if command != "freeze":
+            cmd.add_argument("slot", choices=SLOTS)
+            cmd.add_argument("value", type=int if command == "publish" else str)
     args = parser.parse_args()
     if args.command == "start":
-        serve(create_round(Path(tempfile.gettempdir()) / "design-aggregator"))
+        folder = create_round(Path(tempfile.gettempdir()) / "design-aggregator")
+        if args.current:
+            shutil.copytree(args.current, folder / "current/1", symlinks=True)
+        serve(folder)
     elif args.command == "prepare":
         brief = prepare_brief(args.round_dir, json.loads(args.snapshot.read_text(encoding="utf-8-sig")))
         for assignment in assignments(brief):
             print(json.dumps(assignment))
     else:
-        sys.exit(0 if publish(args.round_dir, args.slot, args.attempt) else 1)
+        try:
+            result = request(args.round_dir, args.command, getattr(args, "slot", None),
+                             getattr(args, "value", None), queue=args.queue)
+        except (OSError, ValueError) as error:
+            sys.exit(str(error))
+        if args.command == "retry":
+            print(result)
+        sys.exit(0 if result else 1)

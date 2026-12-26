@@ -1,4 +1,5 @@
 import json
+import subprocess
 import sys
 import tempfile
 import threading
@@ -29,12 +30,67 @@ class GalleryTests(unittest.TestCase):
             self.assertEqual(response.headers["Cache-Control"], "no-store")
             return {entry["slot"]: entry for entry in json.load(response)}
 
-    def fixture(self, slot):
-        folder = self.round / slot / "1"
+    def fixture(self, slot, attempt=1):
+        folder = self.round / slot / str(attempt)
         (folder / "assets").mkdir(parents=True)
         (folder / "index.html").write_text('<img src="assets/icon.png">')
         (folder / "thumb.png").write_bytes(b"thumbnail")
         return folder
+
+    def test_stale_publish(self):
+        for slot in ("A1", "B1"):
+            (self.fixture(slot) / "assets/icon.png").write_bytes(b"icon")
+        self.assertEqual(gallery.retry(self.round, "A1", "repair"), 2)
+        self.assertFalse(gallery.publish(self.round, "A1", 1))
+        folder = self.fixture("A1", 2)
+        (folder / "assets/icon.png").write_bytes(b"winner")
+        self.assertTrue(gallery.publish(self.round, "A1", 2))
+        gallery.freeze(self.round)
+        self.assertFalse(gallery.publish(self.round, "B1", 1))
+        self.assertFalse(gallery.publish(self.round, "A1", 2))
+        with self.assertRaises(ValueError):
+            gallery.retry(self.round, "A1", "manual")
+        with urlopen(self.url + "/A1/2/assets/icon.png") as response:
+            self.assertEqual(response.read(), b"winner")
+
+    def test_failed_replacement(self):
+        (self.fixture("A1") / "assets/icon.png").write_bytes(b"icon")
+        self.assertTrue(gallery.publish(self.round, "A1", 1))
+        original = self.manifest()["A1"]
+        self.assertEqual(gallery.retry(self.round, "A1", "duplicate"), 2)
+        self.assertFalse(gallery.publish(self.round, "A1", 2))
+        gallery.request(self.round, "failed", "A1", "broken")
+        (self.fixture("A1", 2) / "assets/icon.png").write_bytes(b"late")
+        self.assertFalse(gallery.publish(self.round, "A1", 2))
+        self.assertEqual(self.manifest()["A1"]["preview"], original["preview"])
+        self.assertEqual(self.manifest()["A1"]["status"], "ready")
+        (self.fixture("A2") / "assets/icon.png").write_bytes(b"icon")
+        self.assertTrue(gallery.publish(self.round, "A2", 1))
+        with self.assertRaises(ValueError):
+            gallery.retry(self.round, "A2", "duplicate")
+        self.assertEqual(gallery.retry(self.round, "A1", "repair"), 3)
+        (self.fixture("A1", 3) / "assets/icon.png").write_bytes(b"new")
+        self.assertTrue(gallery.publish(self.round, "A1", 3))
+        gallery.request(self.round, "label", "A1", "Similar to B1")
+        self.assertEqual(self.manifest()["A1"]["reason"], "Similar to B1")
+        self.assertEqual(self.manifest()["A1"]["preview"], "/A1/3/index.html")
+        with self.assertRaises(ValueError):
+            gallery.retry(self.round, "A1", "repair")
+
+    def test_queue_cli(self):
+        def run(command, *args):
+            return subprocess.run([sys.executable, gallery.__file__, command, self.round, *args, "--queue"],
+                                  capture_output=True, text=True, timeout=10, check=True)
+        run("queued", "B1", "Waiting for capacity")
+        self.assertEqual(self.manifest()["B1"]["status"], "queued")
+        run("pending", "B1", "Started")
+        run("failed", "B1", "Missing skill")
+        self.assertEqual(self.manifest()["B1"]["status"], "failed")
+        self.assertEqual(run("retry", "B1", "manual").stdout.strip(), "2")
+        (self.fixture("B1", 2) / "assets/icon.png").write_bytes(b"icon")
+        run("publish", "B1", "2")
+        run("freeze")
+        self.assertEqual(self.manifest()["B1"]["attempt"], 2)
 
     def denied(self, path):
         with self.assertRaises(HTTPError) as exc:

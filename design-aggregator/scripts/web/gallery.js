@@ -101,13 +101,15 @@ function render(item) {
     card.id = slot
     card.querySelector('strong').textContent = slot === 'current' ? 'Current' : slot
     card.querySelector('h2').textContent = skill
-    card.querySelector('small').textContent = labels[challenge] || 'Reference'
     card.querySelector('.open').onclick = () => show([slot])
     card.querySelector('.pin').setAttribute('aria-label', 'Pin ' + slot)
     card.querySelector('.pin').onclick = () => toggle(slot)
     $('main').append(card)
   }
   card.dataset.status = status
+  const challengeLabel = labels[challenge] || 'Reference'
+  card.querySelector('small').textContent = status === 'ready' && reason
+    ? challengeLabel + ' · ' + reason : challengeLabel
   card.querySelector('.open').disabled = status !== 'ready'
   const surface = card.querySelector('span')
   if (status === 'ready') {

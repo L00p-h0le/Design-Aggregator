@@ -26,6 +26,9 @@ Run from this skill directory in a background process:
 
     python scripts/gallery.py start
 
+For section work append --current PATH to start. PATH is the sanitized
+reference directory with index.html, thumb.png and optional local assets/.
+
 Keep the printed temporary ROUND path private. Give the user the loopback
 URL. Save ROUND/snapshot.json with scope, audience, fixed requirements,
 project context, applicable preferences, sample data, simulated actions,
@@ -47,6 +50,9 @@ Use one JSON line per worker from prepare. Send this verbatim with only
 ASSIGNMENT replaced by that line (resolve GALLERY once to the absolute
 scripts/gallery.py path for everyone):
 
+If worker shells cannot reach the server, append --queue to the publish
+command in the template for every assignment before dispatch.
+
     Assignment: ASSIGNMENT
     Read the assigned brief JSON locally and follow its prompt and snapshot.
     Use the assigned skill and outputs in order. For each output the parent
@@ -58,3 +64,35 @@ Record starts, finishes and queue changes there. Monitor worker status and
 published slots. Report readiness and known failures. Silence alone leaves
 work pending. Apply no time or token cutoff. Keep the gallery running while
 the user compares designs and gives feedback in chat.
+
+## Recovery and variety
+
+Run these commands via python scripts/gallery.py. If shells cannot reach
+the server over loopback, append --queue to all control commands including
+the shared publish template. This uses the private round directory. Check
+the gallery and ROUND/records/SLOT.json if a reply is missing. Confirm the
+server is live before repeating any request. Never restart it over the round.
+
+- Use queued ROUND SLOT "Waiting for capacity" for each waiting slot and
+  pending ROUND SLOT "Started" when dispatched. On a partial run use
+  failed ROUND SLOT "Missing skill NAME" for each unavailable output.
+- Check agent status, records and attempt files on silence. If uncertain,
+  report ready count and offer wait, manual retry of missing slots or
+  build from available results. Never restart automatically for silence.
+- For confirmed broken or abandoned work use retry ROUND SLOT repair once.
+  For user-directed retries use retry ROUND SLOT manual. Dispatch only
+  after success to ROUND/SLOT/NUMBER using the printed number, same skill,
+  brief and settings. Explicitly limit the assignment to this one output
+  and original challenge. Include the specific defect to fix. Record each
+  decision in run.json. On failure use failed ROUND SLOT "Short reason".
+  A completed original stays open during and after a failed replacement.
+- Prioritize working results. In the first round visually compare the first
+  focal point, content arrangement and task path at both widths. For a
+  repeated layout within a skill use retry ROUND SLOT duplicate once per
+  letter. Tell that skill which arrangement or path to rethink. Keep similar
+  designs across skills and use label ROUND SLOT "Similar to B2" on each
+  with its actual counterpart. Keep sibling work private.
+- On build selection or cancellation stop dispatch, run freeze ROUND and
+  verify success before using the chosen record. Stop outstanding workers
+  and clear queued assignments. Confirm the selected attempt matches the
+  preview the user saw if a replacement arrived during selection.

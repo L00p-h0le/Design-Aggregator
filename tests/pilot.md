@@ -19,3 +19,18 @@ monthly → yearly → monthly and select a plan in each at both widths. Pin two
 while others arrive, verify live state, then reload and check pins. In a
 fresh chat request a routine page without naming the skill and check that
 no exploration starts.
+
+## Recovery drill
+
+1. Hide Impeccable from the inventory. Expect its name and setup or partial
+   choices. Proceed partial, verify D1–D3 show failed with a reason and
+   queue C with reduced capacity. Start C and verify pending.
+2. Pause B after B1. Check status and files. Expect a ready count, wait,
+   manual retry or build choice. Wait and verify no second B worker starts.
+3. Break C2 twice. Verify one automatic repair, visible failure and intact
+   C1. Retry manually and deliver the older result last. Verify rejection.
+4. Repeat A1's focal point, arrangement and task path in A2 and A3.
+   Verify one targeted replacement. Fail it and open the original. Repeat
+   A1 in B1 and verify both remain labeled and accessible.
+5. Choose A1 before completion. Verify freeze, stopped workers, rejected
+   late publications and the same A1 on refresh. Repeat with cancellation.
