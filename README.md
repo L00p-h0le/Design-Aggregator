@@ -74,13 +74,15 @@ Each column belongs to one skill. Each row asks a different question.
 
 | Row | Challenge | What to compare |
 | --- | --- | --- |
-| 1 | Native direction | How would each skill approach the brief? In an existing project, these four follow the current design system. |
-| 2 | Different structure | What gets attention first? How does the user start the task? |
-| 3 | Different visual direction | How do typography, composition, and styling change the feel of the screen? |
+| 1 | Project baseline | How does each skill solve the task using the existing design system? For a new project each skill establishes a starting point. |
+| 2 | Layout exploration | What if the user started somewhere else? Each skill changes the layout, palette, typography, and illustration style around a new task flow. |
+| 3 | Visual exploration | How far can the look change? Each skill starts with a new visual idea and reworks the composition, palette, typography, and artwork to differ from both earlier rows. |
 
-For an existing project, the eight previews in rows 2 and 3 can explore beyond the current system inside the requested area. All twelve must honor explicit requirements.
+For example, a black wallet page can keep its header and footer while the hero explores a sky-blue background or an illustrated cream layout. Explicit requirements such as “keep our brand colors” apply to all twelve previews. Learned preferences guide the first row.
 
-The coordinator gives each worker the same content, sample data, constraints, model settings, and viewport sizes. Workers run independently, up to four at once. If fewer slots are available, the others queue. One repeated layout within a skill gets a targeted retry. Similar designs from different skills stay visible and get labeled.
+All four workers get the same brief, sample data, constraints, model settings, and viewport sizes. They work independently, up to four at once. The rest queue until a slot opens.
+
+**How repeats are flagged.** The gallery automatically marks identical desktop thumbnails. Codex also reviews desktop and mobile previews for similar layouts, palettes, type, and artwork. A warning names the other preview and the overlap, for example, `Similar to B2: mint background and pixel key`. When a skill repeats itself, it gets one targeted retry per first round. The original stays available until a replacement succeeds. Matches across skills stay visible so you can compare them.
 
 ### Compare and choose
 

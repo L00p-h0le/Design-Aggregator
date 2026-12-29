@@ -206,6 +206,19 @@ def make_server(round_dir, *, resume=False):
                 record.unlink()
             raise
 
+    def manifest():
+        # Compare published thumbnails only. A retry can leave the original on screen.
+        cards = [entry.copy() for entry in entries.values()]
+        groups = {}
+        for card in cards:
+            if card["slot"] in SLOTS and card["status"] == "ready":
+                groups.setdefault(assets[card["thumbnail"]], []).append(card)
+        for group in groups.values():
+            if len(group) > 1:
+                for card in group:
+                    card["duplicates"] = [peer["slot"] for peer in group if peer is not card]
+        return cards
+
     def commit(slot, attempt):
         entry = entries[slot]
         if slot not in active or attempts[slot] != attempt:
@@ -430,7 +443,10 @@ def make_server(round_dir, *, resume=False):
             active.add(slot)
         with lock:
             if action == "label":
-                entry["label"] = value
+                if value == "-":
+                    entry.pop("label", None)
+                else:
+                    entry["label"] = value
             elif entry["status"] == "ready":
                 entry["reason"] = f"{action} · {value}"
             else:
@@ -486,7 +502,7 @@ def make_server(round_dir, *, resume=False):
                 return self.reply((WEB / path[1:]).read_bytes(), mime)
             with lock:
                 if path == "/manifest.json":
-                    data = json.dumps(list(entries.values())).encode()
+                    data = json.dumps(manifest()).encode()
                 else:
                     data = assets.get(path)
             if data is None:

@@ -19,7 +19,22 @@ and paste IDs in chat. Say “Build R1-C2” to approve that exact preview.
 Read project instructions, DESIGN.md, theme, shared components and relevant
 pages. Identify the audience, task, exact boundary, required content and
 behavior. Ask only about gaps that materially affect the comparison. For
-section work capture the existing page as a reference and fix its surroundings.
+section work capture the existing page as a reference and keep its surroundings fixed.
+
+Separate the existing design from hard requirements in the shared snapshot.
+Record the current layout, palette, typography and artwork as the baseline for
+row 1 only. Keep required content, behavior, accessibility, explicit user
+constraints and binding project rules in every row. For example, a black
+header and footer can stay fixed while the hero explores a light or saturated
+background. Don't turn observed theme values into mandatory hero styles.
+
+Rows 2 and 3 each explore layout, dominant palette, typography and illustration
+style inside the boundary. Row 2 starts with task structure, row 3 with art
+direction. Both must differ from row 1 and each other wherever allowed.
+If a requirement limits variety, state the limit and explore the free choices.
+For a strict comparison keep all four briefs identical. If the user requests
+specific art directions, include the same direction matrix in everyone's
+brief and disclose any assigned differences when presenting the comparison.
 
 Resolve installed SKILL.md files by name from the session skill inventory.
 Use A frontend-design, B ui-ux-pro-max, C design-taste-frontend, D impeccable.
@@ -60,7 +75,8 @@ each brief, using a stable screen type such as "product-list". Apply current
 requirements and approved decisions first, then explicit likes and dislikes,
 then inferred defaults. Resolve conflicts in favor of project over global.
 Give all workers identical applicable constraints and the same single
-inferred default for challenge 3 to question, if available. Keep prompt
+inferred default for challenge 3 to question, if available. Learned defaults
+guide row 1; they must not lock the look of rows 2 and 3. Keep prompt
 caches in snapshot.json, snapshot-R2.json etc. and generated briefs only.
 
 At first selection, if scope is unset ask once whether to remember here
@@ -150,12 +166,26 @@ server is live before repeating any request. Never restart it over the round.
   and original challenge. Include the specific defect to fix. Record each
   decision in run.json. On failure use failed ROUND SLOT "Short reason".
   A completed original stays open during and after a failed replacement.
-- Prioritize working results. In the first round visually compare the first
-  focal point, content arrangement and task path at both widths. For a
-  repeated layout within a skill use retry ROUND SLOT duplicate once per
-  letter. Tell that skill which arrangement or path to rethink. Keep similar
-  designs across skills and use label ROUND SLOT "Similar to B2" on each
-  with its actual counterpart. Keep sibling work private.
+- Review variety as previews arrive and again after replacements. Compare
+  the rendered area at both widths, ignoring the fixed shell, required copy
+  and locked brand elements. Check focal point and task path, dominant
+  surfaces and contrast, type hierarchy, and illustration subject and style.
+  The gallery detects identical first-round thumbnails. Visually flag near
+  repeats too: the same layout with cosmetic changes, or the same palette
+  and signature artwork with rearranged copy. A shared accent alone is fine.
+- Flag every affected card, including matches across skills. For example,
+  run label ROUND A2 "Similar to B2: mint background and pixel key" and
+  label ROUND B2 "Similar to A2: mint background and pixel key". Group
+  multiple matches in one short label per card. Use label ROUND SLOT "-"
+  to clear obsolete labels. Keep cross-skill results for fair comparison.
+- For a repeat within a skill in round one, preserve its baseline and use
+  retry ROUND SLOT duplicate on the weaker exploratory slot once per skill.
+  Keep its challenge and inputs. Name the repeated traits and require a new
+  composition and visual treatment. Never show a worker sibling previews.
+  Keep the original available until a working replacement arrives. Recheck
+  both sides and relabel any remaining repeats without another automatic
+  attempt. Flag repeats in fresh takes too; preserve deliberate similarities
+  in user-directed refinements and combinations.
 - On build selection or cancellation stop dispatch, run freeze ROUND and
   verify success before using the chosen record. Stop outstanding workers
   and clear queued assignments. Confirm the selected attempt matches the

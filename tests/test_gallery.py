@@ -35,8 +35,36 @@ class GalleryTests(unittest.TestCase):
         folder = self.round / slot / str(attempt)
         (folder / "assets").mkdir(parents=True)
         (folder / "index.html").write_text('<img src="assets/icon.png">')
-        (folder / "thumb.png").write_bytes(b"thumbnail")
+        (folder / "thumb.png").write_bytes(f"{slot}-{attempt}".encode())
         return folder
+
+    def test_matching_thumbnails_follow_displayed_attempts(self):
+        for slot in ("A1", "A2", "B3"):
+            folder = self.fixture(slot)
+            (folder / "assets/icon.png").write_bytes(b"icon")
+            (folder / "thumb.png").write_bytes(b"same preview")
+            self.assertTrue(gallery.publish(self.round, slot, 1))
+        cards = self.manifest()
+        self.assertEqual(cards["A1"]["duplicates"], ["A2", "B3"])
+        self.assertEqual(cards["B3"]["duplicates"], ["A1", "A2"])
+        self.assertNotIn("duplicates", cards["B1"])
+        self.assertEqual(gallery.retry(self.round, "A2", "duplicate"), 2)
+        self.assertEqual(self.manifest()["A1"]["duplicates"], ["A2", "B3"])
+        (self.fixture("A2", 2) / "assets/icon.png").write_bytes(b"new")
+        self.assertTrue(gallery.publish(self.round, "A2", 2))
+        cards = self.manifest()
+        self.assertNotIn("duplicates", cards["A2"])
+        self.assertEqual(cards["A1"]["duplicates"], ["B3"])
+        self.assertEqual(cards["B3"]["duplicates"], ["A1"])
+
+    def test_clear_visual_flag_keeps_the_preview(self):
+        (self.fixture("A2") / "assets/icon.png").write_bytes(b"icon")
+        self.assertTrue(gallery.publish(self.round, "A2", 1))
+        before = self.manifest()["A2"]
+        gallery.request(self.round, "label", "A2", "Similar to C2: mint field and pixel key")
+        self.assertIn("mint field", self.manifest()["A2"]["label"])
+        gallery.request(self.round, "label", "A2", "-")
+        self.assertEqual(self.manifest()["A2"], before)
 
     def test_resume_saved_round(self):
         folder = self.fixture("A1")

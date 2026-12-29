@@ -29,11 +29,26 @@ no exploration starts.
    manual retry or build choice. Wait and verify no second B worker starts.
 3. Break C2 twice. Verify one automatic repair, visible failure and intact
    C1. Retry manually and deliver the older result last. Verify rejection.
-4. Repeat A1's focal point, arrangement and task path in A2 and A3.
-   Verify one targeted replacement. Fail it and open the original. Repeat
-   A1 in B1 and verify both remain labeled and accessible.
+4. Repeat A1's arrangement in A2 with a new accent. Repeat the background
+   and distinctive illustration in A3 with different copy placement. Verify
+   both are flagged, only one targeted replacement runs for A and the
+   original remains accessible if that attempt fails. Repeat A1's motif
+   and palette in B1. Expect reciprocal labels with reasons, no cross-skill
+   retries. Sharing only one accent should not trigger a warning.
 5. Choose A1 before completion. Verify freeze, stopped workers, rejected
    late publications and the same A1 on refresh. Repeat with cancellation.
+
+## Existing section variety
+
+Run the same hero brief through all four skills with a black page reference
+and a fixed header and footer. Include an inferred monochrome preference.
+Check the prepared inputs are identical. At both widths compare the hero
+itself, excluding the shared shell. The first four follow the current page.
+Within each column, rows 2 and 3 should have distinct grayscale compositions,
+dominant color schemes, type treatments and artwork compared with each other
+and row 1. Require at least one color-led surface in each column. Repeat
+with an explicit monochrome requirement. Verify every row respects the lock
+and the coordinator explains the reduced palette variety.
 
 ## Chat refinement
 

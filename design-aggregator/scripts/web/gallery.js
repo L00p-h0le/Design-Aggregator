@@ -1,7 +1,7 @@
 const $ = selector => document.querySelector(selector)
 const dialog = $('dialog')
 const views = $('#views')
-const labels = ['', 'Native direction', 'Different structure', 'Different visual direction']
+const labels = ['', 'Project baseline', 'Layout exploration', 'Visual exploration']
 const items = new Map()
 const qualified = id => id === 'current' ? 'Current' : id.includes('-') ? id : 'R1-' + id
 const shortlist = () => pins.filter(id => id !== 'current').map(qualified)
@@ -110,7 +110,10 @@ function render(item) {
   }
   card.dataset.status = status
   const challengeLabel = labels[challenge] || challenge || 'Reference'
-  card.querySelector('small').textContent = [challengeLabel, item.label, status === 'ready' && reason]
+  card.querySelector('small').textContent = [challengeLabel, status === 'ready' && reason]
+    .filter(Boolean).join(' · ')
+  const repeat = card.querySelector('.repeat')
+  repeat.textContent = [item.duplicates && 'Same thumbnail as ' + item.duplicates.join(', '), item.label]
     .filter(Boolean).join(' · ')
   card.querySelector('.open').disabled = status !== 'ready'
   const surface = card.querySelector('span')

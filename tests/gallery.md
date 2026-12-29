@@ -11,4 +11,8 @@ Repeat in fresh rounds at 1440 and 390 CSS pixels.
 
 5. With only Current pinned, verify Copy is disabled. Pin A1 too and verify Compare opens both previews with Current labeled Current. Verify clipboard and fallback text both contain only R1-A1.
 
-Coordinator verified live comparison in Chrome at desktop and mobile widths.
+6. Publish a byte-for-byte copy of A1's thumb.png in D2. Both cards should
+   name the other as a thumbnail match. Add a visual label with a reason,
+   then clear it with `label ROUND D2 "-"`. Confirm the automatic match
+   remains. Publish a distinct D2 thumbnail on retry. Both warnings should
+   disappear without refreshing or changing pins.
