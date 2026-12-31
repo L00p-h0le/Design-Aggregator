@@ -32,9 +32,13 @@ Rows 2 and 3 each explore layout, dominant palette, typography and illustration
 style inside the boundary. Row 2 starts with task structure, row 3 with art
 direction. Both must differ from row 1 and each other wherever allowed.
 If a requirement limits variety, state the limit and explore the free choices.
-For a strict comparison keep all four briefs identical. If the user requests
-specific art directions, include the same direction matrix in everyone's
-brief and disclose any assigned differences when presenting the comparison.
+Every worker receives the same brief. By default prepare shuffles eight
+layout and motion pairs across the exploratory slots in snapshot.exploration.
+Row 1 stays unassigned. Check the generated brief before dispatch. Tell the
+user which directions were assigned when comparing results. For a request
+to compare skills without assigned directions, set "comparison": "strict"
+in the snapshot. Carry that setting into fresh takes. Explicit directions
+and locked behavior always win.
 
 Resolve installed SKILL.md files by name from the session skill inventory.
 Use A frontend-design, B ui-ux-pro-max, C design-taste-frontend, D impeccable.
@@ -53,8 +57,14 @@ Keep the printed temporary ROUND path private. Give the user the loopback
 URL. Associate the round and recall preferences as described below.
 Save ROUND/snapshot.json with scope, audience, fixed requirements,
 project context, applicable preferences, sample data, simulated actions,
-shared preview requirements and desktop/mobile sizes (default 1440×900 and
-390×844). Copy approved local input assets into ROUND/inputs and reference
+shared preview requirements and "viewports": [[1440, 900]].
+Explore desktop only by default. Skip mobile layout work, captures and
+checks for every prototype, including Current, retries, combinations and
+refinements. Only when the user explicitly requests mobile prototyping,
+include "viewports": [[1440, 900], [390, 844]] for the requested previews
+and test both. Honor custom sizes. Do not infer opt-in from the existing
+site, remembered taste or production requirements. Do not ask routinely.
+Copy approved local input assets into ROUND/inputs and reference
 their absolute paths. Omit secrets and unrelated project data. Freeze inputs
 before launch. Run once:
 
@@ -167,7 +177,7 @@ server is live before repeating any request. Never restart it over the round.
   decision in run.json. On failure use failed ROUND SLOT "Short reason".
   A completed original stays open during and after a failed replacement.
 - Review variety as previews arrive and again after replacements. Compare
-  the rendered area at both widths, ignoring the fixed shell, required copy
+  the rendered area at the requested sizes, ignoring the fixed shell, required copy
   and locked brand elements. Check focal point and task path, dominant
   surfaces and contrast, type hierarchy, and illustration subject and style.
   The gallery detects identical first-round thumbnails. Visually flag near
@@ -177,11 +187,24 @@ server is live before repeating any request. Never restart it over the round.
   run label ROUND A2 "Similar to B2: mint background and pixel key" and
   label ROUND B2 "Similar to A2: mint background and pixel key". Group
   multiple matches in one short label per card. Use label ROUND SLOT "-"
-  to clear obsolete labels. Keep cross-skill results for fair comparison.
-- For a repeat within a skill in round one, preserve its baseline and use
+  to clear obsolete labels.
+- Compare all exploratory slots across rows and skills. Replay motion, scroll
+  through the page and trigger the main interaction at the requested sizes. Compare
+  the moving subject, path and trigger separately from layout. Flag repeated
+  signature motion even on different layouts (e.g. B2 and D3 both rotate
+  wire rings). Ignore routine transitions. Record observed layout, motion
+  and matches per slot in run.json. Review earlier rows again when late
+  previews arrive. Never infer motion from a thumbnail.
+- For repeats within or across skills in round one, preserve baselines,
+  user favorites and the strongest example of each group. In strict mode
+  only label cross-skill matches. Otherwise, for each redundant alternative
+  prioritize repeated task paths over motion-only overlaps and use
   retry ROUND SLOT duplicate on the weaker exploratory slot once per skill.
   Keep its challenge and inputs. Name the repeated traits and require a new
-  composition and visual treatment. Never show a worker sibling previews.
+  treatment on the affected dimensions only. For example, keep the layout
+  but replace orbiting rings with a type reveal. If the assigned direction
+  caused the overlap, override it with an unused direction for that retry.
+  Never show a worker sibling previews.
   Keep the original available until a working replacement arrives. Recheck
   both sides and relabel any remaining repeats without another automatic
   attempt. Flag repeats in fresh takes too; preserve deliberate similarities
@@ -199,7 +222,10 @@ earlier results in ROUND/index.json by full ID (C2 in round one is R1-C2).
 Ask only when the base or borrowed parts are ambiguous. For an explicit
 build choice freeze the whole gallery immediately and follow selection above.
 
-Save the full revised snapshot with feedback and approved local references
+Set viewports for the requested scope of each new round. Keep desktop only
+unless the user's mobile request covers that round. A request for mobile
+on one favorite applies only to that refinement. Reuse the original brief
+for retries. Save the full revised snapshot with feedback and approved local references
 under a new private filename. Use the original ROUND path for refine and
 freeze. Use qualified IDs from the index. Append --queue as needed.
 
@@ -219,8 +245,8 @@ For a combination put the base first. Specify each borrowed part in the
 snapshot, e.g. C2 with A1 navigation, D3 motion and attached type sample.
 Use images for visible details and a working reference or description for
 motion. Preserve everything else from the base. Check one combined result
-(e.g. R2-C4) for responsive layout, style, interaction and motion at both
-widths. Show its ID and gallery URL and wait for explicit build approval.
+(e.g. R2-C4) for layout, style, interaction and motion at each requested
+size. Show its ID and gallery URL and wait for explicit build approval.
 
 ## Build the approved design
 
@@ -235,9 +261,13 @@ If missing or inconsistent, stop and resolve the selection with the user.
 Implement the approved boundary in the target stack using existing components,
 data and behavior. Keep exact values in theme code and section overrides under
 the section root. Ask before altering core interactions or other pages.
-Run project checks and compare the implementation with the frozen preview
-at both sizes, including controls and motion. Verify surrounding UI and
-another consumer of each affected shared component against baseline.
+Always implement responsive behavior after approval. Build and test desktop
+and mobile (default 1440×900 and 390×844), including controls and motion.
+Run project checks. Compare against the frozen preview at its supplied sizes.
+When only desktop was explored, adapt the approved hierarchy, navigation and
+interactions to mobile in product code and verify touch targets and overflow.
+Verify surrounding UI and another consumer of each affected shared
+component against baseline.
 
 Capture the approved desktop and mobile views with safe sample content under
 docs/design/ using scoped names. Check images for private content and exclude

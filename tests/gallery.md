@@ -2,7 +2,11 @@
 
 Prepare a private round with A1 and C1 using native yearly billing checkboxes, one-shot CSS entry animations with animation-fill-mode: none, local thumbnails and unequal document heights (e.g. 2000 and 4000 px). Optionally prepare current/1 with the same files before starting the server. Keep B1 unpublished.
 
-Repeat in fresh rounds at 1440 and 390 CSS pixels.
+Repeat at 1440 and 390 CSS pixels. Prepare the first round with an empty
+snapshot. Verify Mobile stays hidden and iframe innerWidth stays 1440 in
+Compare and when opened alone. Repeat with explicit "viewports":
+[[1440, 900], [390, 844]] for the mobile toggle checks below. Compare an
+opted-in refinement with a desktop-only original and verify Mobile is hidden.
 
 1. Verify 2/12 ready, fixed slot order and thumbnail-only grid and slot IDs visible over opaque thumbnails. Tab to Pin A1 and Pin C1, press Space on each, open Compare. Check visible focus.
 2. Select yearly in A1. Enable linked scrolling and scroll halfway. Check C1 reaches halfway too, switching between designs at narrow width. Focus the link control. Publish B1. After polling, check focus, scroll and yearly state survive and count reaches 3/12.

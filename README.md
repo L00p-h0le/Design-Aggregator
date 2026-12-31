@@ -82,11 +82,15 @@ For example, a black wallet page can keep its header and footer while the hero e
 
 All four workers get the same brief, sample data, constraints, model settings, and viewport sizes. They work independently, up to four at once. The rest queue until a slot opens.
 
-**How repeats are flagged.** The gallery automatically marks identical desktop thumbnails. Codex also reviews desktop and mobile previews for similar layouts, palettes, type, and artwork. A warning names the other preview and the overlap, for example, `Similar to B2: mint background and pixel key`. When a skill repeats itself, it gets one targeted retry per first round. The original stays available until a replacement succeeds. Matches across skills stay visible so you can compare them.
+**How variety works.** Row 1 compares the skills directly. For rows 2 and 3, everyone sees the same table of eight distinct layout and motion assignments. The assignments shuffle each round so a skill can try different approaches over time. For example, one preview might expand an index in place while another turns pages horizontally. Ask for “strict comparison” to let each skill choose freely and keep cross-skill matches.
+
+The gallery automatically marks identical desktop thumbnails. Codex also compares layouts at the requested sizes and replays animations to spot repeated effects. It labels overlaps and can retry one exploratory preview per skill in the first round, even when the match comes from another skill. The original stays available until a replacement succeeds.
 
 ### Compare and choose
 
-Click a preview to try it. **Pin** two or three designs and select **Compare**. Switch to **Mobile**, turn on **Link scroll** to compare the same point on each page, or use **Replay motion** to revisit an animation. On narrow screens, switch between pinned designs.
+**Exploration is desktop-only by default** (1440 × 900). To preview mobile too, say “Include mobile in this comparison” or “Show me C2 on mobile.” Only the requested previews get a mobile layout and browser checks. The approved build always includes desktop and mobile testing.
+
+Click a preview to try it. **Pin** two or three designs and select **Compare**. Use **Link scroll** to compare the same point on each page or **Replay motion** to revisit an animation. **Mobile** appears when all selected designs include it. On narrow screens, switch between pinned designs.
 
 Use **Copy shortlist** and paste the IDs into chat. `R1-C2` means round 1, Design Taste, second challenge. Pins are only for comparison. You decide what to build and what to remember in chat. **Current** stays out of the copied IDs.
 
@@ -102,7 +106,7 @@ Earlier previews stay available as you iterate. Use the full ID when returning t
 
 ## What happens after approval
 
-Codex implements the approved screen or section in your project's stack. It reuses shared components and checks the result against the chosen preview at desktop and mobile widths. A local redesign stays within its approved boundary. Changes to other pages or core interactions require your approval.
+Codex implements the approved screen or section in your project's stack. It reuses shared components, checks the result against the chosen preview and tests the responsive implementation on desktop and mobile. A local redesign stays within its approved boundary. Changes to other pages or core interactions require your approval.
 
 The project keeps reusable decisions in `DESIGN.md`, a short pointer in `AGENTS.md`, and approved desktop and mobile screenshots in `docs/design/`. Later page requests can follow those decisions without launching another comparison. If the transfer fails, keep the gallery running so you can retry.
 

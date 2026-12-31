@@ -90,7 +90,7 @@ dialog[open] { display: flex; flex-direction: column; gap: .7rem }
 #switcher { display: none }
 #views { display: flex; flex: 1; gap: .65rem; justify-content: center; position: relative }
 iframe { border: 0; background: white; flex: 1; width: 0; min-width: 0 }
-.mobile iframe { max-width: 390px }
+.mobile iframe[title="current"] { max-width: 390px }
 @media (max-width: 1050px) {
   main { grid-template-columns: repeat(2, minmax(0, 1fr)) }
   #switcher:not([hidden]) { display: flex }

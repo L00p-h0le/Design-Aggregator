@@ -160,7 +160,9 @@ class GalleryTests(unittest.TestCase):
         design = json.loads(Path(combined["brief"]).read_text(encoding="utf-8"))
         self.assertEqual(design["snapshot"]["base"], "R1-C2")
         self.assertEqual(list(design["snapshot"]["sources"]), ["R1-C2", "R1-A1", "R1-D3"])
-        self.assertIn("one responsive preview", design["prompt"])
+        self.assertIn("one preview", design["prompt"])
+        self.assertEqual(design["snapshot"]["viewports"], [[1440, 900]])
+        self.assertEqual(self.manifest()["R3-C4"]["widths"], [1440])
         self.assertEqual((self.round / "R3/sources/R1-C2/assets/icon.png").read_bytes(), b"original")
         self.denied("/R3/sources/R1-C2/index.html")
         with self.assertRaises(ValueError):
@@ -177,6 +179,10 @@ class GalleryTests(unittest.TestCase):
         folder.rmdir()
         workers = gallery.request(self.round, "refine", [], {"snapshot": {}})
         self.assertEqual(len(workers), 4)
+        plans = [json.loads(Path(w["brief"]).read_text(encoding="utf-8"))["snapshot"]["exploration"]
+                 for w in workers]
+        self.assertTrue(all(plan == plans[0] for plan in plans))
+        self.assertEqual(set(plans[0]), {f"R2-{letter}{i}" for i, letter in enumerate("ABCD", 1)})
         self.assertTrue((folder / "R2-A1.json").is_file())
 
     def test_failed_index_commit(self):
@@ -284,6 +290,22 @@ class GalleryTests(unittest.TestCase):
             urlopen(self.url + path)
         self.assertEqual(exc.exception.code, 404)
 
+    def test_mobile_is_separate_per_round(self):
+        sizes = [[1366, 768], [390, 844]]
+        gallery.prepare_brief(self.round, {"viewports": sizes})
+        folder = self.fixture("A1")
+        (folder / "assets/icon.png").write_bytes(b"icon")
+        (folder / "thumb.png").write_bytes(b"thumb")
+        self.assertTrue(gallery.publish(self.round, "A1", 1))
+        self.assertEqual(self.manifest()["A1"]["widths"], [1366, 390])
+        gallery.request(self.round, "refine", ["R1-A1"], {"snapshot": {}})
+        self.assertEqual(self.manifest()["R2-A3"]["widths"], [1440])
+        worker, = gallery.request(self.round, "refine", ["R1-A1"], {"snapshot": {"viewports": sizes}})
+        self.assertEqual(self.manifest()["R3-A3"]["widths"], [1366, 390])
+        self.assertEqual(json.loads(Path(worker["brief"]).read_text())["snapshot"]["viewports"], sizes)
+        with self.assertRaises(ValueError):
+            gallery.preview_sizes({"viewports": []})
+
     def test_shared_brief(self):
         brief = {"scope": "Pricing", "plans": ["Solo", "Studio"]}
         path = gallery.prepare_brief(self.round, brief)
@@ -293,9 +315,16 @@ class GalleryTests(unittest.TestCase):
         self.assertEqual([worker["skill"] for worker in workers], [
             "frontend-design", "ui-ux-pro-max", "design-taste-frontend", "impeccable"
         ])
+        plan = json.loads(path.read_text(encoding="utf-8"))["snapshot"]["exploration"]
+        self.assertEqual(set(plan), {letter + row for letter in "ABCD" for row in "23"})
+        layouts, motions = zip(*(pair.split(" | ") for pair in plan.values()))
+        self.assertEqual(len(set(layouts)), 8)
+        self.assertEqual(len(set(motions)), 8)
+        self.assertEqual(gallery.exploration_plan({"comparison": "strict"}, gallery.SLOTS), {})
         for letter, worker in zip("ABCD", workers):
             common = json.loads(Path(worker["brief"]).read_text(encoding="utf-8"))
-            self.assertEqual(common, {"snapshot": brief, "prompt": prompt})
+            self.assertEqual(common, {"snapshot": dict(brief, exploration=plan, viewports=[[1440, 900]]),
+                                      "prompt": prompt})
             self.assertEqual(worker["outputs"], [str(self.round / f"{letter}{n}" / "1") for n in range(1, 4)])
         with self.assertRaises(FileExistsError):
             gallery.prepare_brief(self.round, {"scope": "changed"})

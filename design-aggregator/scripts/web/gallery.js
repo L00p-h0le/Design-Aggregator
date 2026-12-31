@@ -47,7 +47,24 @@ $('#copy').onclick = async () => {
   }
 }
 
+function fitPreviews() {
+  const single = $('#switcher').hidden || getComputedStyle($('#switcher')).display === 'flex'
+  const count = single ? 1 : views.childElementCount
+  const available = (views.clientWidth - (count - 1) * parseFloat(getComputedStyle(views).gap)) / count
+  for (const frame of views.children) {
+    const widths = items.get(frame.title).widths
+    const width = widths?.[views.classList.contains('mobile') ? 1 : 0]
+    frame.style.flex = width ? 'none' : ''
+    frame.style.width = width ? width + 'px' : ''
+    frame.style.zoom = width ? Math.min(1, available / width) : 1
+  }
+}
+const resize = new ResizeObserver(fitPreviews)
+
 function show(ids) {
+  $('#mobile').hidden = !ids.every(id => id === 'current' || items.get(id).widths?.length === 2)
+  $('#mobile').setAttribute('aria-pressed', 'false')
+  views.classList.remove('mobile')
   $('#linked').parentElement.hidden = ids.length === 1
   $('#switcher').hidden = ids.length === 1
   for (const id of ids) {
@@ -70,16 +87,19 @@ function show(ids) {
   }
   $('#switcher button').click()
   dialog.showModal()
+  resize.observe(views)
 }
 
 $('#compare').onclick = () => show(pins)
 $('#close').onclick = () => dialog.close()
 dialog.onclose = () => {
+  resize.disconnect()
   views.replaceChildren()
   $('#switcher').replaceChildren()
 }
 $('#mobile').onclick = () => {
   $('#mobile').setAttribute('aria-pressed', views.classList.toggle('mobile'))
+  fitPreviews()
 }
 $('#replay').onclick = () => {
   for (const frame of views.children) frame.contentWindow.postMessage('replay', '*')
